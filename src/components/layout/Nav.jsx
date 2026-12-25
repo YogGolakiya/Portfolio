@@ -1,113 +1,88 @@
-import { useEffect, useState } from 'react'
-import { Download, Menu, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Menu, X } from 'lucide-react'
 import { Wordmark } from '../brand/YogMark'
+import { Link } from '../../lib/router'
 import { PERSONAL } from '../../data/portfolio'
 
 const LINKS = [
-  { id: 'work',         label: 'Work' },
-  { id: 'capabilities', label: 'Capabilities' },
-  { id: 'experience',   label: 'Experience' },
-  { id: 'about',        label: 'About' },
-  { id: 'contact',      label: 'Contact' },
+  { id: 'work',       label: 'Work' },
+  { id: 'services',   label: 'Services' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'about',      label: 'About' },
 ]
-const TRACKED = ['top', 'proof', 'about', 'work', 'capabilities', 'experience', 'education', 'contact']
+const TRACKED = ['top', 'proof', ...LINKS.map(l => l.id), 'other-work', 'contact']
 
-export default function Nav({ ready = true }) {
-  const [active, setActive] = useState('top')
+export default function Nav({ isHome }) {
+  const [active, setActive] = useState(null)
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const toggle = useRef(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
+  useEffect(() => {
+    if (!isHome) { setActive(null); return }
     const io = new IntersectionObserver(
       entries => entries.forEach(e => e.isIntersecting && setActive(e.target.id)),
       { rootMargin: '-45% 0px -50% 0px' },
     )
-    const observe = () => TRACKED.forEach(id => { const el = document.getElementById(id); el && io.observe(el) })
-    observe()
-    const t = setTimeout(observe, 800) // hero mounts lazily in some modes
-    return () => { window.removeEventListener('scroll', onScroll); io.disconnect(); clearTimeout(t) }
-  }, [])
+    TRACKED.forEach(id => { const el = document.getElementById(id); el && io.observe(el) })
+    return () => io.disconnect()
+  }, [isHome])
 
   useEffect(() => {
     if (!open) return
-    const onKey = e => e.key === 'Escape' && setOpen(false)
+    const onKey = e => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus() } }
+    const wide = window.matchMedia('(min-width: 768px)')
+    const onWide = () => wide.matches && setOpen(false)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    wide.addEventListener('change', onWide)
+    return () => { window.removeEventListener('keydown', onKey); wide.removeEventListener('change', onWide) }
   }, [open])
 
-  const path = active === 'top' ? '' : active
-
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[background,border-color] duration-300 ${
-        scrolled || open ? 'border-b border-[var(--line)] bg-[rgba(10,11,13,0.86)] backdrop-blur-md' : 'border-b border-transparent'
-      }`}
-    >
-      <nav aria-label="Primary" className="wrap flex h-16 items-center gap-6">
-        <a href="#top" className="shrink-0 rounded-md" aria-label="YOG. — back to top">
-          {ready ? <Wordmark size={26} /> : <span className="wm" style={{ fontSize: 26, visibility: "hidden" }}>YOG<span className="wm-l wm-dot" /></span>}
-        </a>
-
-        {/* Command-style location indicator */}
-        <p className="hidden font-mono text-[12.5px] text-[var(--text-3)] lg:block" aria-live="polite">
-          <span className="text-[var(--orange)]">❯</span> cd ~/yog/<span className="text-[var(--text)]">{path}</span>
-          <span className="ml-0.5 inline-block h-[13px] w-[7px] translate-y-[2px] bg-[var(--cyan)] motion-safe:animate-[blink_1.1s_steps(1)_infinite]" aria-hidden="true" />
-        </p>
+    <header className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
+      scrolled || open ? 'border-[var(--line)] bg-[var(--nav-bg)] backdrop-blur-md' : 'border-transparent'
+    }`}>
+      <nav aria-label="Main" className="wrap flex h-16 items-center">
+        <Link to="/" onClick={() => setOpen(false)} className="rounded-md py-2" aria-label="YOG. Home"><Wordmark size={26} /></Link>
 
         <ul className="ml-auto hidden items-center gap-1 md:flex">
           {LINKS.map(l => (
             <li key={l.id}>
-              <a
-                href={`#${l.id}`}
-                aria-current={active === l.id ? 'location' : undefined}
-                className={`relative rounded-md px-3 py-2 text-[14px] transition-colors ${
-                  active === l.id ? 'text-[var(--text)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
-                }`}
-              >
-                {l.label}
-                <span
-                  className={`absolute inset-x-3 -bottom-px h-px origin-left bg-[var(--cyan)] transition-transform duration-300 ${active === l.id ? 'scale-x-100' : 'scale-x-0'}`}
-                  aria-hidden="true"
-                />
-              </a>
+              <Link to={`/#${l.id}`} aria-current={active === l.id ? 'location' : undefined} className="nav-link">{l.label}</Link>
             </li>
           ))}
         </ul>
-
-        <a href={PERSONAL.cv} download className="btn ml-2 hidden h-9 px-3 text-[12.5px] md:inline-flex">
-          <Download size={14} aria-hidden="true" /> Resume
-        </a>
+        <Link to="/#contact" className="btn btn-small ml-4 hidden md:inline-flex">Start a project</Link>
 
         <button
+          ref={toggle}
           type="button"
-          className="ml-auto grid h-10 w-10 place-items-center rounded-md border border-[var(--line-2)] md:hidden"
+          className="ml-auto grid h-11 w-11 place-items-center rounded-md border border-[var(--line-2)] md:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}
           onClick={() => setOpen(o => !o)}
         >
-          {open ? <X size={18} /> : <Menu size={18} />}
+          {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </nav>
 
       {open && (
         <div id="mobile-menu" className="wrap pb-6 md:hidden">
-          <ul className="flex flex-col divide-y divide-[var(--line)] border-y border-[var(--line)]">
+          <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
             {LINKS.map(l => (
-              <li key={l.id}>
-                <a href={`#${l.id}`} onClick={() => setOpen(false)} className="flex items-center justify-between py-4 text-[17px]">
-                  {l.label} <span className="font-mono text-[12px] text-[var(--text-3)]">~/{l.id}</span>
-                </a>
-              </li>
+              <li key={l.id}><Link to={`/#${l.id}`} onClick={() => setOpen(false)} className="block py-4 text-lead">{l.label}</Link></li>
             ))}
+            <li><a href={PERSONAL.cv} download className="block py-4 text-lead">Resume (PDF)</a></li>
           </ul>
-          <a href={PERSONAL.cv} download className="btn btn-primary mt-5 w-full justify-center">
-            <Download size={15} aria-hidden="true" /> Download resume
-          </a>
+          <Link to="/#contact" onClick={() => setOpen(false)} className="btn btn-primary mt-5 w-full justify-center">Start a project</Link>
         </div>
       )}
     </header>

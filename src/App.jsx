@@ -1,60 +1,80 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from './lib/gsap'
 import { useMotionMode } from './hooks/useMotionMode'
+import { Link, usePath } from './lib/router'
+import { PROJECTS } from './data/portfolio'
 import Nav from './components/layout/Nav'
-import Intro, { introAlreadySeen } from './components/layout/Intro'
-import HeroStage from './components/hero/HeroStage'
-import Proof from './components/sections/Proof'
-import About from './components/sections/About'
-import Work from './components/sections/Work'
-import Capabilities from './components/sections/Capabilities'
-import Experience from './components/sections/Experience'
-import Education from './components/sections/Education'
-import Contact from './components/sections/Contact'
 import Footer from './components/sections/Footer'
+import Home from './pages/Home'
+import ProjectPage from './pages/ProjectPage'
+
 const AiChat = lazy(() => import('./components/ui/AiChat'))
+
+function NotFound() {
+  return (
+    <div className="wrap flex min-h-[80svh] flex-col items-start justify-center pt-24">
+      <h1 className="text-heading font-semibold">This page does not exist</h1>
+      <p className="mt-4 text-lead text-[var(--text-2)]">The link may be old, or the address may have a typo.</p>
+      <Link to="/" className="btn btn-primary mt-8">Go to the home page</Link>
+    </div>
+  )
+}
 
 export default function App() {
   const { mode, reduced } = useMotionMode()
-  const [introDone, setIntroDone] = useState(() => reduced || introAlreadySeen())
+  const path = usePath()
   const main = useRef(null)
+  const isHome = path === '/'
+  const project = PROJECTS.find(p => `/projects/${p.id}` === path)
 
-  // Section reveals — content is only hidden by JS, so it stays readable if scripts fail
+  // Content is only ever hidden by this script, so it stays readable if scripts fail
   useGSAP(() => {
     if (reduced) return
-    const els = gsap.utils.toArray('[data-reveal]')
-    gsap.set(els, { autoAlpha: 0, y: 28 })
-    ScrollTrigger.batch(els, {
-      start: 'top 88%',
-      once: true,
-      onEnter: batch => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08, ease: 'power3.out', overwrite: true }),
-    })
-  }, { scope: main, dependencies: [reduced] })
+    const q = gsap.utils.selector(main)
 
-  // Web fonts change layout height — re-measure triggers once they land
+    const blocks = q('[data-reveal]')
+    if (blocks.length) {
+      gsap.set(blocks, { autoAlpha: 0, y: 20 })
+      ScrollTrigger.batch(blocks, {
+        start: 'top 90%',
+        once: true,
+        onEnter: batch => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.07, ease: 'power3.out', overwrite: true }),
+      })
+    }
+
+    // Each project arrives as one moment: its surface, then the screen inside, then the words
+    q('.project-panel').forEach(panel => {
+      const [media, copy] = panel.children
+      gsap.timeline({ scrollTrigger: { trigger: panel, start: 'top 78%', once: true }, defaults: { ease: 'power3.out' } })
+        .from(media, { autoAlpha: 0, y: 36, duration: 0.8 })
+        .from(media.querySelector('.project-shot'), { yPercent: 7, duration: 1 }, 0)
+        .from(copy.children, { autoAlpha: 0, y: 14, duration: 0.5, stagger: 0.05 }, 0.2)
+    })
+  }, { scope: main, dependencies: [reduced, path], revertOnUpdate: true })
+
+  // Web fonts and opened sections change the layout, so re-measure the triggers
   useEffect(() => {
-    document.fonts?.ready.then(() => ScrollTrigger.refresh())
+    const refresh = () => ScrollTrigger.refresh()
+    document.fonts?.ready.then(refresh)
+    document.addEventListener('toggle', refresh, true)
+    return () => document.removeEventListener('toggle', refresh, true)
+  }, [])
+
+  // Opening a shared link such as /#contact: the target only exists after the first render
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
   }, [])
 
   return (
     <>
-      <a href="#main" className="sr-only z-[60] rounded-md bg-[var(--cyan)] px-4 py-2 font-mono text-[13px] text-[#04121a] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
-        Skip to content
-      </a>
-      <Nav ready={introDone} />
-      {!introDone && <Intro onDone={() => setIntroDone(true)} />}
-
-      <main id="main" ref={main}>
-        <HeroStage key={mode} mode={mode} ready={introDone} />
-        <Proof />
-        <About />
-        <Work />
-        <Capabilities />
-        <Experience />
-        <Education />
-        <Contact />
+      <a href="#main" className="skip-link">Skip to content</a>
+      <Nav isHome={isHome} />
+      <main id="main" ref={main} tabIndex={-1} className="outline-none">
+        {isHome ? <Home mode={mode} reduced={reduced} />
+          : project ? <ProjectPage key={project.id} project={project} />
+          : <NotFound />}
       </main>
-
       <Footer />
       <Suspense fallback={null}><AiChat /></Suspense>
     </>

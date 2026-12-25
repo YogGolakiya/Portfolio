@@ -1,92 +1,97 @@
 import { useState } from 'react'
-import { ArrowUpRight, Check, Copy, Github, Linkedin, Phone } from 'lucide-react'
-import { PERSONAL } from '../../data/portfolio'
+import { ArrowRight, Check, Copy, Github, Linkedin, Phone } from 'lucide-react'
+import { PERSONAL, SERVICES } from '../../data/portfolio'
+import { canSend, mailtoLink, sendMessage } from '../../lib/sendMessage'
+
+const EMPTY = { name: '', email: '', need: SERVICES[0].title, message: '' }
 
 export default function Contact() {
   const [copied, setCopied] = useState(false)
-  const [form, setForm] = useState({ name: '', message: '' })
+  const [form, setForm] = useState(EMPTY)
+  const [status, setStatus] = useState('idle') // idle | sending | sent | opened | failed
+  const set = key => e => setForm(f => ({ ...f, [key]: e.target.value }))
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(PERSONAL.email)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch { /* clipboard blocked — the mailto link still works */ }
+    } catch { /* clipboard blocked: the address is still a link */ }
   }
 
-  const compose = e => {
+  const submit = async e => {
     e.preventDefault()
-    const subject = form.name ? `Hello from ${form.name}` : 'Hello from your portfolio'
-    window.location.href = `mailto:${PERSONAL.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(form.message)}`
+    if (status === 'sending') return
+    if (!canSend) {
+      window.location.href = mailtoLink(PERSONAL.email, form)
+      setStatus('opened')
+      return
+    }
+    setStatus('sending')
+    try {
+      await sendMessage(form)
+      setForm(EMPTY)
+      setStatus('sent')
+    } catch {
+      setStatus('failed')
+    }
   }
-
-  const field = 'w-full rounded-[var(--radius-s)] border border-[var(--line-2)] bg-[var(--bg)] px-4 py-3 text-[15px] text-[var(--text)] placeholder:text-[var(--text-3)] focus:border-[var(--cyan)] focus:outline-none'
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="section relative overflow-hidden">
-      <div className="lab-grid absolute inset-0" aria-hidden="true" />
-      <div className="wrap relative grid gap-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <div data-reveal>
-          <p className="eyebrow mb-4"><b>07</b> / contact</p>
-          <h2 id="contact-title" className="font-display text-[clamp(40px,6vw,88px)] font-semibold leading-[0.98] tracking-[-0.04em]">
-            Let's build something<br /><span className="text-[var(--cyan)]">that ships.</span>
-          </h2>
-          <p className="mt-6 max-w-[34rem] text-[17px] text-[var(--text-2)]">
-            I'm looking for Software Engineer roles in Dubai, and I'm happy to talk about freelance product work or a collaboration that fits.
+    <section id="contact" aria-labelledby="contact-title" className="section border-t border-[var(--line)] bg-[var(--bg-2)]">
+      <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-6" data-reveal>
+          <h2 id="contact-title" className="text-heading font-semibold">Tell me what you want to build</h2>
+          <p className="mt-6 max-w-[34rem] text-lead text-[var(--text-2)]">
+            A few lines are enough: what it is for, who will use it and when you need it.
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center gap-3">
-            <a href={`mailto:${PERSONAL.email}`} className="font-display text-[clamp(20px,2.4vw,30px)] font-medium underline decoration-[var(--line-2)] decoration-1 underline-offset-[10px] hover:text-[var(--cyan)] hover:decoration-[var(--cyan)]">
-              {PERSONAL.email}
-            </a>
-            <button type="button" onClick={copy} className="btn h-9 px-3 text-[12px]" aria-label="Copy email address">
-              {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+          <div className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <a href={`mailto:${PERSONAL.email}`} className="link-ext break-all text-subtitle">{PERSONAL.email}</a>
+            <button type="button" onClick={copy} className="btn btn-small" aria-label="Copy email address">
+              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
               <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
 
-          <ul className="mt-10 grid gap-3 sm:grid-cols-3">
-            {[
-              { href: PERSONAL.github, Icon: Github, label: 'GitHub', value: 'YogGolakiya' },
-              { href: PERSONAL.linkedin, Icon: Linkedin, label: 'LinkedIn', value: 'yog-golakiya' },
-              { href: `tel:${PERSONAL.phone.replace(/\s/g, '')}`, Icon: Phone, label: 'Phone', value: PERSONAL.phone },
-            ].map(({ href, Icon, label, value }) => (
-              <li key={label}>
-                <a
-                  href={href}
-                  target={href.startsWith('http') ? '_blank' : undefined}
-                  rel="noreferrer"
-                  className="group flex h-full items-center gap-3 rounded-[var(--radius-m)] border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--cyan)]"
-                >
-                  <Icon size={18} className="text-[var(--text-2)] group-hover:text-[var(--cyan)]" aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-3)]">{label}</span>
-                    <span className="block truncate text-[14.5px]">{value}</span>
-                  </span>
-                  {href.startsWith('http') && <ArrowUpRight size={14} className="ml-auto text-[var(--text-3)]" aria-hidden="true" />}
-                </a>
-              </li>
-            ))}
+          <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-2">
+            <li><a className="link-ext" href={`tel:${PERSONAL.phone.replace(/\s/g, '')}`}><Phone size={16} aria-hidden="true" /> {PERSONAL.phone}</a></li>
+            <li><a className="link-ext" href={PERSONAL.linkedin} target="_blank" rel="noreferrer"><Linkedin size={16} aria-hidden="true" /> LinkedIn</a></li>
+            <li><a className="link-ext" href={PERSONAL.github} target="_blank" rel="noreferrer"><Github size={16} aria-hidden="true" /> GitHub</a></li>
           </ul>
         </div>
 
-        <form onSubmit={compose} data-reveal className="self-end rounded-[var(--radius-l)] border border-[var(--line)] bg-[var(--surface)] p-7" aria-labelledby="compose-title">
-          <p id="compose-title" className="font-display text-[20px] font-semibold">Quick note</p>
-          <p className="mt-1 text-[13.5px] text-[var(--text-3)]">Opens your email app with the message ready to send.</p>
-          <label className="mt-6 block">
-            <span className="mb-1.5 block font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--text-2)]">Your name</span>
-            <input className={field} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} autoComplete="name" />
+        <form onSubmit={submit} data-reveal className="space-y-5 lg:col-span-6" aria-label="Project enquiry">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block"><span className="field-label">Your name</span>
+              <input className="field" name="name" autoComplete="name" required value={form.name} onChange={set('name')} />
+            </label>
+            <label className="block"><span className="field-label">Email</span>
+              <input className="field" type="email" name="email" autoComplete="email" required value={form.email} onChange={set('email')} />
+            </label>
+          </div>
+          <label className="block"><span className="field-label">What do you need?</span>
+            <select className="field" name="need" value={form.need} onChange={set('need')}>
+              {SERVICES.map(s => <option key={s.title}>{s.title}</option>)}
+              <option>A role or collaboration</option>
+              <option>Something else</option>
+            </select>
           </label>
-          <label className="mt-4 block">
-            <span className="mb-1.5 block font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--text-2)]">Message</span>
-            <textarea
-              className={`${field} min-h-[140px] resize-y`}
-              value={form.message}
-              onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
-              required
-            />
+          <label className="block"><span className="field-label">About the project</span>
+            <textarea className="field min-h-[132px] resize-y" name="message" required value={form.message} onChange={set('message')} />
           </label>
-          <button type="submit" className="btn btn-primary mt-5 w-full justify-center">Write email <ArrowUpRight size={15} aria-hidden="true" /></button>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button type="submit" className="btn btn-primary" aria-disabled={status === 'sending'}>
+              {status === 'sending' ? 'Sending' : canSend ? 'Send message' : 'Continue in email'}
+              <ArrowRight size={16} className="btn-arrow" aria-hidden="true" />
+            </button>
+            {!canSend && status === 'idle' && <p className="text-small text-[var(--text-3)]">Opens your email app with this message filled in.</p>}
+          </div>
+          <p role="status" className="text-small text-[var(--text-2)] empty:hidden">
+            {status === 'sent' && 'Message sent. I will reply by email.'}
+            {status === 'opened' && `Your email app should now be open. If it is not, write to ${PERSONAL.email}.`}
+            {status === 'failed' && <>The message was not sent. Your text is still here. <a className="link-ext" href={mailtoLink(PERSONAL.email, form)}>Send it by email instead</a></>}
+          </p>
         </form>
       </div>
     </section>

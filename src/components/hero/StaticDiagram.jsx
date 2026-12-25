@@ -34,10 +34,10 @@ export default function StaticDiagram({ className = '' }) {
           <g key={n.id}>
             <rect x={x - 13} y={y - 13} width="26" height="26" fill="#12161c" stroke="#6f7b8b" />
             <rect x={x - 4} y={y - 4} width="8" height="8" transform={`rotate(45 ${x} ${y})`} fill={ship ? 'var(--orange)' : 'var(--cyan)'} />
-            <text x={x} y={y + 32} textAnchor="middle" fill="var(--text)" fontFamily="JetBrains Mono, monospace" fontSize="11" letterSpacing="1.5">
-              {n.label.toUpperCase()}
+            <text x={x} y={n.above ? y - 42 : y + 36} textAnchor="middle" stroke="var(--bg)" strokeWidth="6" paintOrder="stroke" fill="var(--text)" fontFamily="var(--font-display)" fontWeight="600" fontSize="17">
+              {n.label}
             </text>
-            <text x={x} y={y + 47} textAnchor="middle" fill="var(--text-3)" fontFamily="JetBrains Mono, monospace" fontSize="10">
+            <text x={x} y={n.above ? y - 23 : y + 55} textAnchor="middle" stroke="var(--bg)" strokeWidth="6" paintOrder="stroke" fill="var(--text-3)" fontFamily="var(--font-body)" fontSize="14">
               {n.tech}
             </text>
           </g>

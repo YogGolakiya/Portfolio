@@ -35,59 +35,95 @@
   .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: var(--gutter); }
   .section { padding-block: var(--section); }
 
-  .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-3);
+  .section { scroll-margin-top: 0; }
+  .skip-link {
+    position: fixed; left: 16px; top: -80px; z-index: 300;
+    padding: 10px 16px; border-radius: var(--radius-s);
+    background: var(--cyan); color: var(--on-cyan); font-size: var(--fs-small);
   }
-  .eyebrow b { color: var(--cyan); font-weight: 500; }
+  .skip-link:focus { top: 16px; }
 
   .btn {
     display: inline-flex; align-items: center; gap: 0.55rem;
-    height: 46px; padding-inline: 1.15rem;
+    min-height: 48px; padding-inline: 1.25rem;
     border-radius: var(--radius-s);
-    font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em;
+    font-size: var(--fs-body); font-weight: 500;
     border: 1px solid var(--line-2);
     color: var(--text);
-    transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+    transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
   }
-  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
-  .btn-primary { background: var(--cyan); border-color: var(--cyan); color: #04121a; font-weight: 500; }
-  .btn-primary:hover { background: #7aebff; border-color: #7aebff; color: #04121a; }
+  .btn:hover { border-color: var(--cyan); }
+  .btn:active { transform: scale(0.97); }
+  .btn-small { min-height: 40px; padding-inline: 0.9rem; font-size: var(--fs-small); }
+  .btn-primary { background: var(--cyan); border-color: var(--cyan); color: var(--on-cyan); }
+  .btn-primary:hover { background: var(--cyan-hi); border-color: var(--cyan-hi); }
+  .btn-arrow { transition: transform var(--dur-med) var(--ease-out); }
+  .btn:hover .btn-arrow { transform: translateX(3px); }
 
-  .chip {
-    display: inline-flex; align-items: center;
-    padding: 3px 9px;
-    border: 1px solid var(--line-2);
-    border-radius: 999px;
-    font-family: var(--font-mono); font-size: 11.5px;
-    color: var(--text-2);
-    white-space: nowrap;
-  }
-
+  /* Inline link with a full-height tap area */
   .link-ext {
-    display: inline-flex; align-items: center; gap: 0.35rem;
-    font-family: var(--font-mono); font-size: 13px;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    min-height: 32px;
     color: var(--text);
-    border-bottom: 1px solid var(--line-2);
-    padding-bottom: 2px;
-    transition: color var(--dur-fast), border-color var(--dur-fast);
+    text-decoration: underline; text-decoration-color: var(--line-3);
+    text-decoration-thickness: 1px; text-underline-offset: 5px;
+    transition: color var(--dur-fast), text-decoration-color var(--dur-fast);
   }
-  .link-ext:hover { color: var(--cyan); border-color: var(--cyan); }
+  .link-ext:hover { color: var(--cyan); text-decoration-color: var(--cyan); }
 
-  /* Faint engineering grid used behind the hero stage */
-  .lab-grid {
-    background-image:
-      linear-gradient(var(--line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 70% 60% at 65% 45%, #000 20%, transparent 75%);
+  .nav-link {
+    position: relative; display: block; padding: 10px 14px;
+    font-size: var(--fs-small); color: var(--text-2);
+    transition: color var(--dur-fast);
   }
+  .nav-link::after {
+    content: ''; position: absolute; inset-inline: 14px; bottom: 5px; height: 2px; border-radius: 1px;
+    background: var(--cyan); transform: scaleX(0); transform-origin: left;
+    transition: transform var(--dur-med) var(--ease-out);
+  }
+  .nav-link:hover, .nav-link[aria-current] { color: var(--text); }
+  .nav-link:hover::after { transform: scaleX(0.35); }
+  .nav-link[aria-current]::after { transform: scaleX(1); }
+
+  .dash { position: relative; padding-left: 1.5rem; }
+  .dash::before { content: ''; position: absolute; left: 0; top: 0.78em; width: 0.75rem; height: 1px; background: var(--cyan); }
+
+  /* Project surface: the screen inside lifts slightly on hover. GSAP moves .project-media and .project-shot;
+     hover uses the separate scale property, so the two never compete. */
+  .project-visual {
+    overflow: hidden; border-radius: var(--radius-l);
+    padding: clamp(18px, 5%, 52px);
+  }
+  .project-shot { scale: 1; transition: scale 600ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .project-panel:hover .project-shot { scale: 1.025; }
+  }
+
+  .field-label { display: block; margin-bottom: 7px; font-size: var(--fs-small); color: var(--text-2); }
+  .field {
+    width: 100%; min-height: 48px; padding: 11px 14px;
+    border: 1px solid var(--line-3); border-radius: var(--radius-s);
+    background: var(--bg); color: var(--text); font: inherit;
+    transition: border-color var(--dur-fast);
+  }
+  .field:hover, .field:focus { border-color: var(--cyan); }
+
+  /* Native disclosure with a plus that turns into a minus */
+  .role > summary, .disclosure > summary { list-style: none; position: relative; cursor: pointer; }
+  .role > summary::-webkit-details-marker, .disclosure > summary::-webkit-details-marker { display: none; }
+  .role > summary::before, .role > summary::after {
+    content: ''; position: absolute; right: 6px; top: 50%; width: 14px; height: 1.5px;
+    background: var(--text-2); transition: transform var(--dur-med) var(--ease-out);
+  }
+  .role > summary::after { transform: rotate(90deg); }
+  .role[open] > summary::after { transform: rotate(0deg); }
+  .role > summary:hover::before, .role > summary:hover::after { background: var(--cyan); }
+  .disclosure > summary {
+    display: inline-flex; align-items: center; min-height: 44px;
+    text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 5px;
+  }
+  .disclosure > summary:hover { color: var(--cyan); }
 }
-
-@keyframes blink { 50% { opacity: 0; } }
 
 /* 3D node labels (DOM overlays rendered by drei <Html>) */
 .node-label {
@@ -95,12 +131,12 @@
   white-space: nowrap; transition: opacity 120ms linear; user-select: none;
 }
 .node-label__name {
-  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  font-size: 13px;
   color: var(--text); padding: 2px 7px; border: 1px solid var(--line-2); border-radius: 4px;
-  background: rgba(10, 11, 13, 0.85);
+  background: var(--nav-bg);
 }
 .node-label[data-focus='true'] .node-label__name { border-color: var(--orange); color: var(--orange); }
-.node-label__tech { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); }
+.node-label__tech { font-size: 13px; color: var(--text-3); }
 
 /* ─── YOG. slice wordmark ─────────────────────────────────────────── */
 .wm {

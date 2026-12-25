@@ -1,76 +1,49 @@
-# Yog Golakiya — Portfolio
+# Yog Golakiya: portfolio
 
-Production-ready React portfolio with 3D canvas background, 5-theme switcher, and full section architecture.
+React 18, Vite 5, Tailwind CSS 3, GSAP ScrollTrigger and a React Three Fiber hero.
 
-## Tech Stack
-- **React 18** + **Vite 5**
-- **Tailwind CSS 3** — utility styling + CSS variables for theming
-- **Framer Motion** — loader animation, section transitions
-- **Three.js (custom Canvas)** — 3D wireframe icosahedra / rings / tetrahedra background
-- **react-icons** — SI + FA icon sets (no emojis)
-- **lucide-react** — UI icons throughout
-- **typewriter-effect** — hero role cycling
-- **@emailjs/browser** — contact form
+## Run it
 
-## Project Structure
-```
-src/
-├── components/
-│   ├── sections/
-│   │   ├── Loader.jsx       ← YG letter animation loader
-│   │   ├── Navbar.jsx       ← sticky nav + theme switcher
-│   │   ├── Hero.jsx         ← hero with typewriter + stat cards
-│   │   ├── About.jsx        ← story + education + journey cards
-│   │   ├── Skills.jsx       ← filterable skill chips with react-icons
-│   │   ├── Experience.jsx   ← timeline with bullet points
-│   │   ├── Projects.jsx     ← filterable project cards + live links
-│   │   ├── Contact.jsx      ← EmailJS form + social links
-│   │   └── Footer.jsx
-│   └── ui/
-│       ├── SectionHeader.jsx
-│       └── Tag.jsx
-├── three/
-│   └── Scene3D.jsx          ← canvas 3D wireframe scene
-├── hooks/
-│   ├── useTheme.js          ← localStorage theme persistence
-│   └── useReveal.js         ← IntersectionObserver scroll reveal
-├── data/
-│   └── portfolio.js         ← ALL content data (single source of truth)
-├── styles/
-│   └── themes.css           ← 5 CSS custom property themes
-├── App.jsx
-├── main.jsx
-└── index.css
-```
-
-## Getting Started
-
-```bash
+```sh
 npm install
-npm run dev
+npm run dev      # local development
+npm run build    # production build in dist/
+npm run preview  # serve the build
 ```
 
-## Setup EmailJS (Contact Form)
-1. Go to [emailjs.com](https://emailjs.com) → create account
-2. Create a service (Gmail recommended)
-3. Create a template with variables: `from_name`, `from_email`, `subject`, `message`
-4. In `src/components/sections/Contact.jsx` replace:
-   - `YOUR_SERVICE_ID`
-   - `YOUR_TEMPLATE_ID`
-   - `YOUR_PUBLIC_KEY`
+## Edit the content
 
-## 5 Themes
-Switch theme via the palette icon in the navbar:
-- **Earthy** (default) — warm cream, terracotta, sage, sky
-- **Sage Green** — fresh greens, mint tones
-- **Sky Blue** — cool ocean blues
-- **Dusk Purple** — dark midnight + violet
-- **Forest Dark** — deep green + electric lime
+All text, links and project data live in `src/data/portfolio.js`.
 
-Theme persists via `localStorage`.
+- `CURRENT_ROLE`: `null` hides the current job. Set it to show the job in the hero and at the top of Experience.
+- `PROJECTS`: featured projects. Each `id` becomes a page at `/projects/<id>`.
+- `OTHER_WORK`: smaller projects and client websites.
+- `SERVICES`, `PROCESS`, `SKILLS`, `EXPERIENCE`, `EDUCATION`: the remaining sections.
 
-## Deploy to Vercel
-```bash
-npm run build
-# Deploy dist/ to Vercel, Netlify, or any static host
+Images are in `assets/work/` and are served from `/work/`.
+
+## Contact form
+
+Copy `.env.example` to `.env.local` (or set the same names in Vercel) with your EmailJS IDs.
+The template variables are listed in `src/lib/sendMessage.js`.
+Without them the form opens the visitor's email app with the message filled in.
+
+## Structure
+
 ```
+api/chat.js              Claude chat endpoint (optional, not used by the page)
+src/data/                content and the hero diagram
+src/pages/               home and project pages
+src/components/hero/     hero copy, 3D stage and static fallback
+src/components/sections/ page sections
+src/components/work/     project visuals
+src/components/ui/       shared parts, quick answers and mini game
+src/three/               3D scene
+src/lib/                 router and contact form
+src/styles/tokens.css    colours, type scale and spacing
+```
+
+## Motion
+
+The 3D scene loads only on larger screens with WebGL. Phones and visitors who prefer
+reduced motion get a static diagram and no scroll animation.

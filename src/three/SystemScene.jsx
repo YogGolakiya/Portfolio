@@ -54,7 +54,7 @@ function Node({ node, index, story }) {
         </mesh>
         <mesh ref={core} geometry={coreGeo} material={coreMat} />
       </group>
-      <Html position={[0, -0.52, 0]} center zIndexRange={[20, 10]} style={{ pointerEvents: 'none' }}>
+      <Html position={[0, node.above ? 0.66 : -0.56, 0]} center zIndexRange={[20, 10]} style={{ pointerEvents: 'none' }}>
         <div ref={label} aria-hidden="true" className="node-label" style={{ opacity: 0 }}>
           <span className="node-label__name">{node.label}</span>
           <span className="node-label__tech">{node.tech}</span>
@@ -144,17 +144,17 @@ function Graph({ story, parallax, offsetX }) {
       {infos.map((info, i) => <Edge key={i} info={info} index={i} story={story} />)}
       <Pulses infos={infos} story={story} />
       {NODES.map((n, i) => <Node key={n.id} node={n} index={i} story={story} />)}
-      <gridHelper args={[14, 28, '#1d232b', '#151a20']} position={[0, -2.3, 0]} />
     </group>
   )
 }
 
-export default function SystemScene({ story, active = true, parallax = false, offsetX = 0, scale = 0.8 }) {
+export default function SystemScene({ story, active = true, parallax = false, offsetX = -0.2, scale = 0.78, onReady }) {
   return (
     <Canvas
       frameloop={active ? 'always' : 'never'}
       dpr={[1, 1.6]}
-      camera={{ position: [0, 0.4, 7.4], fov: 40 }}
+      onCreated={() => onReady?.()}
+      camera={{ position: [0, 0.3, 8.6], fov: 40 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       aria-hidden="true"
       role="presentation"

@@ -149,14 +149,14 @@ export default function MiniGame() {
           <p className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>
             Memory Match
           </p>
-          <p className="font-mono text-[10px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
             {moves} moves · {matched}/8 pairs
           </p>
         </div>
         <button
           onClick={reset}
-          title="New game"
-          className="w-7 h-7 rounded-full flex items-center justify-center border transition-all hover:scale-110"
+          aria-label="New game"
+          className="w-9 h-9 rounded-full flex items-center justify-center border transition-all hover:scale-110"
           style={{ borderColor: 'var(--border2)', background: 'transparent', color: 'var(--sub)', cursor: 'pointer' }}
         >
           <RotateCcw size={12} />
@@ -183,7 +183,7 @@ export default function MiniGame() {
                 🏆
               </motion.div>
               <p
-                className="font-serif font-black mb-1"
+                className="font-display font-black mb-1"
                 style={{ fontSize: 22, color: 'var(--text)' }}
               >
                 You won!
@@ -193,13 +193,13 @@ export default function MiniGame() {
               </p>
               <button
                 onClick={reset}
-                className="font-mono tracking-[.12em] px-5 py-2 rounded-[8px] transition-all hover:opacity-85"
+                className="font-semibold px-5 py-2 rounded-[8px] transition-all hover:opacity-85"
                 style={{
-                  fontSize: 10, background: 'var(--a1)',
+                  fontSize: 14, background: 'var(--a1)',
                   color: 'var(--btnt)', border: 'none', cursor: 'pointer',
                 }}
               >
-                PLAY AGAIN
+                Play again
               </button>
             </motion.div>
           ) : (
@@ -221,10 +221,10 @@ export default function MiniGame() {
       {/* Footer tip */}
       {!won && (
         <p
-          className="text-center font-mono pb-2 flex-shrink-0"
-          style={{ fontSize: 9, color: 'var(--muted)' }}
+          className="text-center pb-2 flex-shrink-0"
+          style={{ fontSize: 13, color: 'var(--muted)' }}
         >
-          Flip cards to find matching tech pairs 🎯
+          Flip cards to find matching tech pairs
         </p>
       )}
     </div>
