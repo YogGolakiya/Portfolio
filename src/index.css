@@ -97,6 +97,12 @@
   .framed img { display: block; }
   .framed-small { border-width: 4px; }
 
+  .slide-controls { display: flex; align-items: center; gap: 8px; }
+  .slide-controls button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-3); border-radius: var(--radius-s); color: var(--text); transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .slide-controls button:hover { background: var(--text); color: var(--bg); }
+  .slide-controls p { margin-left: 8px; color: var(--text-2); font-size: var(--fs-small); }
+  .slide-count { margin-right: 10px; color: var(--text); font-variant-numeric: tabular-nums; }
+
   .service { display: grid; gap: 14px 40px; padding-block: 34px; border-bottom: 1px solid var(--line-2); }
   .service-shot { display: none; }
   @media (min-width: 900px) {
@@ -151,7 +157,7 @@
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--stage); }
 :root { --stage: #cfc8bb; }
 :root:not([data-theme='evening']) .stage { --text-2: #33302b; }
-[data-theme='evening'] .stage { --text-2: #e4e5e6; }
+[data-theme='evening'] .stage { --text-2: #ecedee; }
 .on-stage { --text-2: var(--text); }
 :root[data-theme='evening'] { --stage: #1b1c1f; }
 .stage-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease-out; }
@@ -170,6 +176,7 @@
 .progress a::after { background: var(--accent); transform: scaleX(var(--fill, 0)); transform-origin: left; }
 .progress a[aria-current], .progress a:hover { color: var(--text); }
 .display-link { position: absolute; display: block; cursor: pointer; outline-offset: 6px; }
+.stage-slides { position: absolute; padding-top: 13px; font-size: var(--fs-small); }
 .display-link img { width: 100%; height: 100%; opacity: 0; }
 
 /* Entrance: each line rises once. The text is in the page from the start. */

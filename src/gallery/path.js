@@ -13,16 +13,21 @@ export const STOPS = FIRST_PROJECT + PROJECTS.length
 export const STEP_VH = 110     // scroll distance between two stops, in svh
 
 /** Placement of each display on its wall, in metres. `t` is the position along the bay. */
-export const DISPLAYS = PROJECTS.map((p, i) => ({
-  id: p.id,
-  screens: p.phones
-    ? p.phones.map((s, k) => ({ src: s.src, w: 1.45, h: 2.87, t: 0.33 + k * 0.17 }))
-    : [{ src: p.cover.src, w: 4.4, h: 2.75, t: 0.5 }],
-  phones: !!p.phones,
-  w: p.phones ? 4.95 : 4.4,
-  h: p.phones ? 2.87 : 2.75,
-  at: t => [(i + t) * BAY, HANG, t * FOLD],
-}))
+export const DISPLAYS = PROJECTS.map((p, i) => {
+  const phones = !!p.slides[0].shots[0].phone
+  return {
+    id: p.id,
+    phones,
+    // One screen per picture in a slide, each with its file for every slide
+    screens: p.slides[0].shots.map((_, k) => ({
+      files: p.slides.map(s => s.shots[k].src),
+      ...(phones ? { w: 1.45, h: 2.87, t: 0.33 + k * 0.17 } : { w: 4.4, h: 2.75, t: 0.5 }),
+    })),
+    w: phones ? 4.95 : 4.4,
+    h: phones ? 2.87 : 2.75,
+    at: t => [(i + t) * BAY, HANG, t * FOLD],
+  }
+})
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smoother = x => x * x * x * (x * (x * 6 - 15) + 10)

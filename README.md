@@ -38,7 +38,7 @@ src/components/gallery/  hero and gallery labels (HTML)
 src/components/sections/ page sections
 src/components/work/     project visuals
 src/components/ui/       shared parts, quick answers and mini game
-src/gallery/             3D hall: path.js (camera), engine.js (loop, loading), figure.js (assistant), materials.js
+src/gallery/             3D hall: path.js (camera), engine.js (loop, loading), projector.js (picture changes), figure.js (assistant), materials.js
 src/lib/                 router and contact form
 src/styles/tokens.css    colours, type scale and spacing
 ```

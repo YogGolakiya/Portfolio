@@ -6,7 +6,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createMaterials } from './materials'
 import { Figure } from './figure'
-import { buildPath, DISPLAYS, settle, viewAt, WALL_YAW } from './path'
+import { Screen } from './projector'
+import { buildPath, DISPLAYS, FIRST_PROJECT, settle, viewAt, WALL_YAW } from './path'
 
 const BAKED = ['floor', 'walls', 'ceil', 'shell', 'porc']
 const SKY = { day: new Color('#dbe5ea'), evening: new Color('#0d1622') }
@@ -28,7 +29,7 @@ class Engine {
     this.mirror = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
     this.loader = new TextureLoader()
     this.loaded = {}
-    this.screens = []
+    this.displays = []
     this.view = new Array(8).fill(0)
     this.progress = this.target = 0
     this.evening = 0
@@ -74,24 +75,37 @@ class Engine {
     })())
   }
 
-  async hang(display) {
-    await Promise.all(display.screens.map(async s => {
-      const map = await this.texture(`/gallery/${s.src}.webp`)
-      map.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+  async hang(display, index) {
+    this.displays[index] = await Promise.all(display.screens.map(async (s, k) => {
+      const load = async src => {
+        const map = await this.texture(`/gallery/${src}.webp`)
+        map.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+        this.renderer.initTexture(map)
+        return map
+      }
+      const screen = new Screen(s.files, load, k)
+      await screen.set(0)
       const g = new Group()
       g.position.set(...display.at(s.t))
       g.rotation.y = WALL_YAW
-      const material = new MeshBasicMaterial({ map, toneMapped: false })
-      this.screens.push(material)
-      const screen = new Mesh(new PlaneGeometry(s.w, s.h), material)
-      screen.position.z = 0.106
-      g.add(screen)
+      const mesh = new Mesh(new PlaneGeometry(s.w, s.h), screen.material)
+      mesh.position.z = 0.106
+      g.add(mesh)
       this.scene.add(g)
-      this.renderer.initTexture(map)
+      return screen
     }))
     this.setEvening(this.evening)
     this.invalidate()
   }
+
+  /** Put another slide on a display. */
+  project(index, slide) {
+    this.displays[index]?.forEach(s => s.show(slide))
+    this.invalidate()
+  }
+
+  /** Fetch the other slides of a display once the visitor stands in front of it. */
+  prepare(index) { this.displays[index]?.forEach(s => s.files.forEach((_, i) => s.get(i))) }
 
   loadLight(theme) {
     return (this.loaded[theme] ??= (async () => {
@@ -123,7 +137,7 @@ class Engine {
     this.evening = v
     this.shared.evening.value = v
     this.scene.background.lerpColors(SKY.day, SKY.evening, v)
-    this.screens.forEach(m => m.color.setScalar(MathUtils.lerp(1, 0.8, v))) // white screens would glare in a dark room
+    this.displays.flat().forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(1, 0.8, v) }) // white screens would glare in a dark room
     this.renderer.toneMappingExposure = MathUtils.lerp(EXPOSURE.day, EXPOSURE.evening, v)
   }
 
@@ -208,6 +222,8 @@ class Engine {
 
     const pos = settle(this.progress)
     if (this.figure && pos < 1 && this.figure.update(dt)) moving = true
+    for (const d of this.displays) for (const s of d ?? []) if (s.update(dt)) moving = true
+    if (!moving && pos >= FIRST_PROJECT) this.prepare(Math.round(pos) - FIRST_PROJECT)
     this.onFrame?.(pos)
 
     if (this.ready) {

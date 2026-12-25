@@ -1,37 +1,24 @@
 import { useEffect } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Face } from '../components/brand/Logo'
-import Picture, { Phone } from '../components/ui/Picture'
-import ProjectWall, { Wall } from '../components/work/Wall'
+import ProjectWall from '../components/work/Wall'
 import { returnToGallery } from '../lib/displayTransition'
 import { Link } from '../lib/router'
 import { PROJECTS } from '../data/portfolio'
 
 const plainClick = e => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
-function Screens({ items }) {
-  const wide = items.filter(s => !s.phone)
-  const phones = items.filter(s => s.phone)
+function Screens({ project: p }) {
   return (
     <section aria-labelledby="screens" className="wrap section">
       <h2 id="screens" className="text-title font-semibold" data-reveal>A closer look</h2>
       <div className="mt-10 space-y-16">
-        {wide.map(s => (
-          <figure key={s.src} data-reveal>
-            <Wall><div className="framed"><Picture name={s.src} alt={s.alt} w={s.w} h={s.h} sizes="(min-width: 1240px) 960px, 86vw" className="block h-auto w-full" /></div></Wall>
-            <figcaption className="mt-4 text-[var(--text-2)]">{s.caption}</figcaption>
+        {p.gallery.map(g => (
+          <figure key={g.caption} data-reveal>
+            <ProjectWall project={g.shots ? { slides: [g] } : p} slide={g.slide} sizes="(min-width: 1240px) 960px, 86vw" />
+            <figcaption className="mt-4 text-[var(--text-2)]">{g.caption}</figcaption>
           </figure>
         ))}
-        {phones.length > 0 && (
-          <div className={`grid gap-10 ${phones.length > 1 ? 'md:grid-cols-2' : ''}`}>
-            {phones.map(s => (
-              <figure key={s.src} data-reveal>
-                <Wall><div className="framed mx-auto w-[min(270px,72%)]"><Phone name={s.src} alt={s.alt} /></div></Wall>
-                <figcaption className="mt-4 text-[var(--text-2)]">{s.caption}</figcaption>
-              </figure>
-            ))}
-          </div>
-        )}
       </div>
     </section>
   )
@@ -85,7 +72,7 @@ export default function ProjectPage({ project: p }) {
 
       <section aria-labelledby="steps" className="mt-24 bg-[var(--bg-2)]">
         <div className="wrap section">
-          <h2 id="steps" className="text-title font-semibold" data-reveal>{p.phones ? 'How it came together' : 'How it works'}</h2>
+          <h2 id="steps" className="text-title font-semibold" data-reveal>{p.slides[0].shots[0].phone ? 'How it came together' : 'How it works'}</h2>
           <ol className="steps mt-10" data-reveal>
             {p.steps.map((s, i) => (
               <li key={s.title}>
@@ -98,7 +85,7 @@ export default function ProjectPage({ project: p }) {
         </div>
       </section>
 
-      <Screens items={p.gallery} />
+      <Screens project={p} />
 
       <section aria-labelledby="features" className="wrap pb-[var(--section)]">
         <h2 id="features" className="text-title font-semibold" data-reveal>Key features</h2>

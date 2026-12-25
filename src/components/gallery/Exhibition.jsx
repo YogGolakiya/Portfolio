@@ -6,17 +6,21 @@ import { HeroBody, HeroHead } from './HeroText'
 import { PROJECTS } from '../../data/portfolio'
 import { FIRST_PROJECT, labelEdge, presence, STEP_VH, STOPS } from '../../gallery/path'
 import { openCase } from '../../lib/displayTransition'
+import SlideControls from '../work/SlideControls'
 import { Link } from '../../lib/router'
 import { getTheme, onThemeTransition } from '../../lib/theme'
 
 const top = i => `${i * STEP_VH}svh`
 
+// The hall outlives this component, so the slides on its walls do too
+const slidesOnWalls = PROJECTS.map(() => 0)
+
 /** The image that sits exactly over a wall display. Invisible until it travels to the case study. */
-function DisplayImage({ project: p }) {
-  if (p.phones) {
-    return <span className="flex h-full justify-between">{p.phones.map(s => <img key={s.src} src={`/work/${s.src}.webp`} alt="" loading="lazy" className="!w-[29.3%]" />)}</span>
+function DisplayImage({ shots }) {
+  if (shots[0].phone) {
+    return <span className="flex h-full justify-between">{shots.map(s => <img key={s.src} src={`/work/${s.src}.webp`} alt="" loading="lazy" className="!w-[29.3%]" />)}</span>
   }
-  return <img src={`/work/${p.cover.src}-1600.webp`} alt="" loading="lazy" />
+  return <img src={`/work/${shots[0].src}-1600.webp`} alt="" loading="lazy" />
 }
 
 export default function Exhibition({ onUnavailable, onList }) {
@@ -27,7 +31,9 @@ export default function Exhibition({ onUnavailable, onList }) {
   const bar = useRef(null)
   const displays = useRef([])
   const engine = useRef(null)
+  const controls = useRef([])
   const [ready, setReady] = useState(false)
+  const [slides, setSlides] = useState(() => [...slidesOnWalls])
 
   // One place writes everything that follows the camera
   const onFrame = useCallback(pos => {
@@ -74,6 +80,8 @@ export default function Exhibition({ onUnavailable, onList }) {
         if (!el) return // the page is being replaced
         const r = e.screenRect(i)
         for (const k in r) el.style[k] = `${r[k]}px`
+        const c = controls.current[i]
+        if (c) { c.style.left = `${r.left}px`; c.style.top = `${r.top + r.height}px` }
         const edge = labelEdge(i, e.w / e.h) * e.w
         el.parentElement.style.setProperty('--wall', edge ? `${edge + 28}px` : '0px')
       })
@@ -116,6 +124,14 @@ export default function Exhibition({ onUnavailable, onList }) {
     return () => { live = false; stop(); engine.current = null }
   }, [onFrame, onUnavailable, progress])
 
+  const change = i => by => {
+    if (!engine.current?.displays[i]) return // the picture is not on the wall yet
+    const n = PROJECTS[i].slides.length
+    const slide = slidesOnWalls[i] = (slidesOnWalls[i] + by + n) % n
+    setSlides([...slidesOnWalls])
+    engine.current.project(i, slide)
+  }
+
   const open = i => ev => {
     if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return
     ev.preventDefault()
@@ -153,8 +169,9 @@ export default function Exhibition({ onUnavailable, onList }) {
               </div>
             </div>
             <a href={`/projects/${p.id}`} onClick={open(i)} ref={el => { displays.current[i] = el }} data-display={p.id} className="display-link" tabIndex={-1} aria-hidden="true">
-              <DisplayImage project={p} />
+              <DisplayImage shots={p.slides[slides[i]].shots} />
             </a>
+            <div ref={el => { controls.current[i] = el }} className="stage-slides"><SlideControls project={p} index={slides[i]} onStep={change(i)} /></div>
           </article>
         ))}
 

@@ -1,21 +1,16 @@
 import { ArrowRight } from 'lucide-react'
 import SectionHead from '../ui/SectionHead'
 import ExtLink from '../ui/ExtLink'
-import ProjectWall from '../work/Wall'
+import Projector from '../work/Projector'
 import { Link } from '../../lib/router'
 import { PROJECTS } from '../../data/portfolio'
 
 function ProjectPanel({ project: p, flip }) {
   return (
     <article id={p.id} aria-labelledby={`project-${p.id}`} className="project-panel grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-14">
-      <Link
-        to={`/projects/${p.id}`}
-        tabIndex={-1}
-        aria-hidden="true"
-        className={`project-media block lg:col-span-7 ${flip ? 'lg:order-2' : ''}`}
-      >
-        <ProjectWall project={p} sizes="(min-width: 1240px) 640px, (min-width: 1024px) 55vw, 90vw" />
-      </Link>
+      <div className={`lg:col-span-7 ${flip ? 'lg:order-2' : ''}`}>
+        <Projector project={p} sizes="(min-width: 1240px) 640px, (min-width: 1024px) 55vw, 90vw" />
+      </div>
 
       <div className="lg:col-span-5">
         <p className="text-small text-[var(--text-3)]">{p.type}</p>
