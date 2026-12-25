@@ -99,6 +99,19 @@ export default function ProjectPage({ project: p }) {
         </dl>
       </section>
 
+      {p.photos && (
+        <p className="wrap pb-16 text-small text-[var(--text-2)]">
+          Photos in the sample menu, cropped to fit:{' '}
+          {p.photos.map((x, i) => (
+            <span key={x.file}>
+              {i > 0 && ', '}
+              <a className="underline underline-offset-4" href={`https://commons.wikimedia.org/wiki/File:${x.file}`} target="_blank" rel="noreferrer">{x.title}</a> by {x.by}{' '}
+              (<a className="underline underline-offset-4" href={x.terms} target="_blank" rel="noreferrer">{x.licence}</a>)
+            </span>
+          ))}.
+        </p>
+      )}
+
       <nav aria-label="Next project" className="border-t border-[var(--line)] bg-[var(--bg-2)]">
         <Link to={`/projects/${next.id}`} className="wrap group flex items-center justify-between gap-8 py-14">
           <span>

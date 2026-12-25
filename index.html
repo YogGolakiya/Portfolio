@@ -9,10 +9,11 @@
   <script>
     // Pick the theme before the first paint: the saved choice, otherwise the system setting
     (function (d) {
-      var t; try { t = localStorage.getItem('theme') } catch (e) {}
-      if (t !== 'day' && t !== 'evening') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'evening' : 'day'
+      var bar = { day: '#f4f1ea', evening: '#f7dfcc', night: '#121316' }
+      var t; try { t = localStorage.getItem('light') } catch (e) {}
+      if (!bar[t]) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day'
       d.dataset.theme = t
-      if (t === 'evening') document.querySelector('meta[name="theme-color"]').content = '#121316'
+      document.querySelector('meta[name="theme-color"]').content = bar[t]
     })(document.documentElement)
   </script>
   <link rel="canonical" href="https://yog-golakiya.vercel.app/" />

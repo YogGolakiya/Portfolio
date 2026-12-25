@@ -12,11 +12,11 @@ void main() {
 }`
 
 // The light is baked. This shader adds what a bake cannot hold at close range: plaster and
-// concrete grain, reflections, and the change from day to evening.
+// concrete grain, reflections, and the fade from one light (A) to the next (B).
 const fragment = /* glsl */`
-uniform sampler2D lightDay, lightEve, envDay, envEve, mirror, grain;
-uniform float peakDay, peakEve, envPeakDay, envPeakEve, evening, grainAmount, grainScale;
-uniform vec2 texel; uniform vec3 colourDay, colourEve; uniform vec2 gloss;
+uniform sampler2D lightA, lightB, envA, envB, mirror, grain;
+uniform float peakA, peakB, envPeakA, envPeakB, blend, grainAmount, grainScale;
+uniform vec2 texel; uniform vec3 colourA, colourB; uniform float glossA, glossB;
 varying vec2 vUv; varying vec3 vP, vN; varying vec4 vC;
 
 vec4 cubic(float v) { vec4 n = vec4(1., 2., 3., 4.) - v; vec4 s = n * n * n; float x = s.x, y = s.y - 4. * s.x, z = s.z - 4. * s.y + 6. * s.x; return vec4(x, y, z, 6. - x - y - z) / 6.; }
@@ -29,15 +29,15 @@ vec3 smoothSample(sampler2D map, vec2 uv) {
 }
 vec3 baked() {
   vec3 l = vec3(0.);
-  if (evening < 1.) l += (1. - evening) * peakDay * smoothSample(lightDay, vUv);
-  if (evening > 0.) l += evening * peakEve * smoothSample(lightEve, vUv);
+  if (blend < 1.) l += (1. - blend) * peakA * smoothSample(lightA, vUv);
+  if (blend > 0.) l += blend * peakB * smoothSample(lightB, vUv);
   return l;
 }
 vec3 room(vec3 r, float lod) {
   vec2 e = vec2(atan(r.z, r.x) / 6.28318 + .5, .5 - asin(clamp(r.y, -1., 1.)) / 3.14159);
   vec3 c = vec3(0.);
-  if (evening < 1.) c += (1. - evening) * envPeakDay * textureLod(envDay, e, lod).rgb;
-  if (evening > 0.) c += evening * envPeakEve * textureLod(envEve, e, lod).rgb;
+  if (blend < 1.) c += (1. - blend) * envPeakA * textureLod(envA, e, lod).rgb;
+  if (blend > 0.) c += blend * envPeakB * textureLod(envB, e, lod).rgb;
   return c;
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -47,7 +47,7 @@ void main() {
   if (KIND == 4 && dot(N, V) < 0.) N = -N;
   vec3 R = reflect(-V, N);
   float fresnel = .04 + .96 * pow(1. - clamp(dot(N, V), 0., 1.), 5.);
-  vec3 albedo = mix(colourDay, colourEve, evening), c;
+  vec3 albedo = mix(colourA, colourB, blend), c;
   #if KIND < 3
     float g = .5;
     #if KIND != 1
@@ -59,7 +59,7 @@ void main() {
       c += fresnel * (.62 * room(R, 2.) + .5 * room(R, 4.5));
     #elif KIND == 2
       vec2 s = vC.xy / vC.w * .5 + .5; s.y = 1. - s.y; s += (g - .5) * .012;
-      float lod = 2.6 + g * 1.5, k = mix(gloss.x, gloss.y, evening);
+      float lod = 2.6 + g * 1.5, k = mix(glossA, glossB, blend);
       vec3 m = textureLod(mirror, s, lod).rgb * .2;
       for (int i = 0; i < 8; i++) { float a = float(i) * 2.399; m += .1 * textureLod(mirror, s + (.004 + .0014 * float(i)) * vec2(cos(a), sin(a) * 1.6), lod).rgb; }
       c += m * clamp(fresnel * k + .05 * k, 0., .8);
@@ -104,33 +104,62 @@ function grainTexture(anisotropy, n = 512) {
   return t
 }
 
+// What each surface looks like under each light. Evening is the daytime building in low sun;
+// at night the same hall is painted graphite. A single value holds for every light.
+const same = v => ({ day: v, evening: v, night: v })
+const PAINT = {
+  floor:  { colour: { day: [0.52, 0.475, 0.405], evening: [0.5, 0.45, 0.39], night: [0.088, 0.092, 0.1] }, gloss: { day: 1, evening: 1, night: 0.17 } },
+  walls:  { colour: { day: [0.84, 0.79, 0.715], evening: [0.84, 0.79, 0.715], night: [0.104, 0.108, 0.117] } },
+  ceil:   { colour: { day: [0.84, 0.82, 0.78], evening: [0.84, 0.82, 0.78], night: [0.13, 0.135, 0.145] } },
+  shell:  { colour: { day: [0.84, 0.79, 0.715], evening: [0.84, 0.79, 0.715], night: [0.16, 0.165, 0.175] } },
+  porc:   { colour: same([0.86, 0.85, 0.82]) },
+  brass:  { colour: same([0.69, 0.46, 0.19]) },
+  skirts: { colour: same([0.05, 0.05, 0.055]) },
+  glass:  { colour: same([0.002, 0.0022, 0.003]) },
+}
+
 export function createMaterials({ mirror, anisotropy }) {
   // Shared uniform objects: changing one value here updates every surface
   const shared = {
-    evening: { value: 0 }, mirror: { value: mirror }, grain: { value: grainTexture(anisotropy) },
-    envDay: { value: null }, envEve: { value: null }, envPeakDay: { value: 1 }, envPeakEve: { value: 1 },
+    blend: { value: 0 }, mirror: { value: mirror }, grain: { value: grainTexture(anisotropy) },
+    envA: { value: null }, envB: { value: null }, envPeakA: { value: 1 }, envPeakB: { value: 1 },
   }
-  const make = (kind, day, eve, { amount = 0, scale = 0.3, gloss = [1, 1] } = {}) => new ShaderMaterial({
+  const make = (kind, { amount = 0, scale = 0.3 } = {}) => new ShaderMaterial({
     defines: { KIND: kind }, side: kind === GLASS ? BackSide : FrontSide, // the face plate is wound inwards
     vertexShader: vertex, fragmentShader: fragment,
     uniforms: {
       ...shared,
-      lightDay: { value: null }, lightEve: { value: null }, peakDay: { value: 1 }, peakEve: { value: 1 }, texel: { value: new Vector2(1, 1) },
-      colourDay: { value: new Vector3(...day) }, colourEve: { value: new Vector3(...eve) },
-      grainAmount: { value: amount }, grainScale: { value: scale }, gloss: { value: new Vector2(...gloss) },
+      lightA: { value: null }, lightB: { value: null }, peakA: { value: 1 }, peakB: { value: 1 }, texel: { value: new Vector2(1, 1) },
+      colourA: { value: new Vector3() }, colourB: { value: new Vector3() }, glossA: { value: 1 }, glossB: { value: 1 },
+      grainAmount: { value: amount }, grainScale: { value: scale },
     },
   })
   const materials = {
-    floor:  make(FLOOR, [0.52, 0.475, 0.405], [0.088, 0.092, 0.1], { amount: 0.42, scale: 0.16, gloss: [1, 0.34] }),
-    walls:  make(SURFACE, [0.84, 0.79, 0.715], [0.104, 0.108, 0.117], { amount: 0.13, scale: 0.45 }),
-    ceil:   make(SURFACE, [0.84, 0.82, 0.78], [0.13, 0.135, 0.145], { amount: 0.05, scale: 0.45 }),
-    shell:  make(SURFACE, [0.84, 0.79, 0.715], [0.16, 0.165, 0.175], { amount: 0.13, scale: 0.45 }),
-    porc:   make(PORCELAIN, [0.86, 0.85, 0.82], [0.86, 0.85, 0.82]),
-    brass:  make(METAL, [0.69, 0.46, 0.19], [0.69, 0.46, 0.19]),
-    skirts: make(METAL, [0.05, 0.05, 0.055], [0.05, 0.05, 0.055]),
-    glass:  make(GLASS, [0.002, 0.0022, 0.003], [0.002, 0.0022, 0.003]),
+    floor:  make(FLOOR, { amount: 0.42, scale: 0.16 }),
+    walls:  make(SURFACE, { amount: 0.16, scale: 0.45 }),
+    ceil:   make(SURFACE, { amount: 0.05, scale: 0.45 }),
+    shell:  make(SURFACE, { amount: 0.13, scale: 0.45 }),
+    porc:   make(PORCELAIN),
+    brass:  make(METAL),
+    skirts: make(METAL),
+    glass:  make(GLASS),
   }
   Object.assign(materials.brass, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -40 }) // joints win over the sleeves they touch
   materials.glass.depthWrite = false // the eyes and the smile sit in the glass, not behind it
-  return { materials, shared }
+
+  /** Put a loaded light into slot 'A' or 'B'. */
+  const setSlot = (slot, theme, light) => {
+    shared[`env${slot}`].value = light.maps.env
+    shared[`envPeak${slot}`].value = light.peaks.env
+    for (const [name, { uniforms }] of Object.entries(materials)) {
+      uniforms[`colour${slot}`].value.set(...PAINT[name].colour[theme])
+      uniforms[`gloss${slot}`].value = PAINT[name].gloss?.[theme] ?? 1
+      const map = light.maps[name]
+      if (!map) continue
+      uniforms[`light${slot}`].value = map
+      uniforms[`peak${slot}`].value = light.peaks[name]
+      uniforms.texel.value.set(1 / map.image.width, 1 / map.image.height) // every light uses the same sizes
+    }
+  }
+  return { materials, shared, setSlot }
 }

@@ -8,7 +8,7 @@ import { FIRST_PROJECT, labelEdge, presence, STEP_VH, STOPS } from '../../galler
 import { openCase } from '../../lib/displayTransition'
 import SlideControls from '../work/SlideControls'
 import { Link } from '../../lib/router'
-import { getTheme, onThemeTransition } from '../../lib/theme'
+import { getTheme, onThemeTransition, THEMES } from '../../lib/theme'
 
 const top = i => `${i * STEP_VH}svh`
 
@@ -111,15 +111,14 @@ export default function Exhibition({ onUnavailable, onList }) {
 
       jump()
       setTimeout(() => { arriving = false }, 250)
-      if (returning) { e.setEvening(getTheme() === 'evening' ? 1 : 0); jump(); setReady(true) }
+      if (returning) { e.showLight(getTheme()); jump(); setReady(true) }
       try { await e.load(getTheme()) } catch (err) { console.warn('The 3D gallery could not load.', err); if (live) onUnavailable(); return }
       if (!live) return
       setReady(true)
       if (!returning) setTimeout(() => { e.figure.greet(); e.invalidate() }, 500)
-      // Fetch the other light quietly, so the theme switch responds at once
-      const other = getTheme() === 'evening' ? 'day' : 'evening'
+      // Fetch the other lights quietly, so the switch responds at once
       const idle = window.requestIdleCallback ?? (fn => setTimeout(fn, 1500))
-      idle(() => live && e.loadLight(other).catch(() => {}))
+      idle(async () => { for (const t of THEMES) if (live) await e.loadLight(t).catch(() => {}) })
     }).catch(() => live && onUnavailable())
     return () => { live = false; stop(); engine.current = null }
   }, [onFrame, onUnavailable, progress])

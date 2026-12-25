@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
-// 'day' or 'evening'. index.html sets data-theme before the first paint; this keeps it in step afterwards.
-const KEY = 'theme'
+// 'day', 'evening' (sunset) or 'night'. index.html sets data-theme before the first paint; this keeps it in step afterwards.
+export const THEMES = ['day', 'evening', 'night']
+const BROWSER_BAR = { day: '#f4f1ea', evening: '#f7dfcc', night: '#121316' } // the same colours as --bg
+const KEY = 'light'
 const root = document.documentElement
 const system = window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set()
@@ -12,7 +14,7 @@ export const getTheme = () => root.dataset.theme
 
 function apply(theme) {
   root.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'evening' ? '#121316' : '#f4f1ea')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BROWSER_BAR[theme])
   listeners.forEach(fn => fn())
 }
 
@@ -28,7 +30,7 @@ export function setTheme(theme) {
 
 export function onThemeTransition(fn) { transition = fn; return () => { transition = null } }
 
-system.addEventListener('change', e => { if (!stored()) change(e.matches ? 'evening' : 'day') })
+system.addEventListener('change', e => { if (!stored()) change(e.matches ? 'night' : 'day') })
 
 export function useTheme() {
   return useSyncExternalStore(fn => { listeners.add(fn); return () => listeners.delete(fn) }, getTheme)

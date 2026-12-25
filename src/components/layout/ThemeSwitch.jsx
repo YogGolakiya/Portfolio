@@ -1,12 +1,20 @@
-import { Moon, Sun } from 'lucide-react'
-import { setTheme, useTheme } from '../../lib/theme'
+import { Moon, Sun, Sunset } from 'lucide-react'
+import { setTheme, THEMES, useTheme } from '../../lib/theme'
+
+const LOOK = { day: [Sun, 'Day'], evening: [Sunset, 'Evening'], night: [Moon, 'Night'] }
 
 export default function ThemeSwitch() {
-  const evening = useTheme() === 'evening'
-  const Icon = evening ? Sun : Moon
+  const theme = useTheme()
   return (
-    <button type="button" className="theme-switch" onClick={() => setTheme(evening ? 'day' : 'evening')} aria-label={evening ? 'Switch to daylight' : 'Switch to evening light'}>
-      <Icon size={18} aria-hidden="true" /> <span>{evening ? 'Day' : 'Evening'}</span>
-    </button>
+    <div role="group" aria-label="Light" className="theme-switch">
+      {THEMES.map(t => {
+        const [Icon, name] = LOOK[t]
+        return (
+          <button key={t} type="button" aria-pressed={t === theme} aria-label={name} title={name} onClick={() => setTheme(t)}>
+            <Icon size={18} aria-hidden="true" />
+          </button>
+        )
+      })}
+    </div>
   )
 }

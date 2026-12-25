@@ -1,4 +1,4 @@
-/* Design tokens. Day and evening are the same building under two lights. */
+/* Design tokens. Day, evening and night are the same building under three lights. */
 :root {
   color-scheme: light;
 
@@ -69,6 +69,30 @@
 }
 
 :root[data-theme='evening'] {
+  --bg:        #f7dfcc;
+  --bg-2:      #f0d0b8;
+  --surface:   #fcebde;
+  --surface-2: #e8c0a4;
+  --line:      rgba(58, 26, 14, 0.15);
+  --line-2:    rgba(58, 26, 14, 0.26);
+  --line-3:    rgba(58, 26, 14, 0.56);
+
+  --text:   #2a1710;
+  --text-2: #553629;
+  --text-3: #694638;
+
+  --accent:     #8f2f12;
+  --accent-hi:  #74230b;
+  --accent-dim: rgba(143, 47, 18, 0.12);
+
+  --nav-bg: rgba(247, 223, 204, 0.95);
+
+  --wall-tone:  #e8b48f;
+  --floor-tone: #c98f6c;
+  --frame-shadow: rgba(84, 38, 18, 0.42);
+}
+
+:root[data-theme='night'] {
   color-scheme: dark;
 
   --bg:        #121316;

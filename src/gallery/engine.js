@@ -6,12 +6,16 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createMaterials } from './materials'
 import { Figure } from './figure'
-import { Screen } from './projector'
+import { Projector, Screen } from './projector'
 import { buildPath, DISPLAYS, FIRST_PROJECT, settle, viewAt, WALL_YAW } from './path'
 
 const BAKED = ['floor', 'walls', 'ceil', 'shell', 'porc']
-const SKY = { day: new Color('#dbe5ea'), evening: new Color('#0d1622') }
-const EXPOSURE = { day: 0.92, evening: 1.95 }
+// Sky colour, exposure, brightness of the pictures (white screens would glare in a dark room) and strength of the projector beams
+const LIGHTS = {
+  day: { sky: new Color('#dbe5ea'), exposure: 0.92, level: 1, beam: 0 },
+  evening: { sky: new Color('#f0b48c'), exposure: 0.76, level: 0.95, beam: 0 },
+  night: { sky: new Color('#0d1622'), exposure: 1.95, level: 0.84, beam: 1 },
+}
 const MAX_PIXELS = 3840 * 2160
 const THEME_SECONDS = 0.9
 
@@ -28,11 +32,14 @@ class Engine {
     this.under = new PerspectiveCamera(50, 1, 0.1, 120) // the same view from below the floor, for reflections
     this.mirror = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
     this.loader = new TextureLoader()
-    this.loaded = {}
+    this.loaded = {} // one promise per light
+    this.lights = {}
     this.displays = []
+    this.projectors = []
+    this.from = this.to = null // the lights in slots A and B
+    this.blend = 0
     this.view = new Array(8).fill(0)
     this.progress = this.target = 0
-    this.evening = 0
     this.tween = null
     this.quality = 1
     this.slow = 0
@@ -44,7 +51,7 @@ class Engine {
 
   async load(theme) {
     await Promise.all([this.loadModel(), this.loadLight(theme)])
-    if (this.tween === null) this.setEvening(theme === 'evening' ? 1 : 0)
+    if (!this.tween) this.showLight(theme)
     // Decode and compile before the first visible frame, so it does not stutter
     await this.renderer.compileAsync(this.scene, this.camera)
     this.ready = true
@@ -94,7 +101,11 @@ class Engine {
       this.scene.add(g)
       return screen
     }))
-    this.setEvening(this.evening)
+    const projector = this.projectors[index] = new Projector(display)
+    projector.position.set(...display.at(0.5))
+    projector.rotation.y = WALL_YAW
+    this.scene.add(projector)
+    this.setBlend(this.blend)
     this.invalidate()
   }
 
@@ -109,44 +120,54 @@ class Engine {
 
   loadLight(theme) {
     return (this.loaded[theme] ??= (async () => {
-      const side = theme === 'evening' ? 'Eve' : 'Day'
       const peaks = await fetch(`/gallery/${theme}/peaks.json`).then(r => r.json())
-      await Promise.all([
-        ...BAKED.map(async name => {
-          const t = await this.texture(`/gallery/${theme}/${name}.webp`)
-          t.flipY = false
-          t.generateMipmaps = false
-          t.minFilter = t.magFilter = LinearFilter
-          const u = this.materials[name].uniforms
-          u[`light${side}`].value = t
-          u[`peak${side}`].value = peaks[name]
-          u.texel.value.set(1 / t.image.width, 1 / t.image.height)
-          this.renderer.initTexture(t)
-        }),
-        this.texture(`/gallery/${theme}/env.webp`).then(t => {
-          t.flipY = false
-          t.wrapS = RepeatWrapping
-          this.shared[`env${side}`].value = t
-          this.shared[`envPeak${side}`].value = peaks.env
-        }),
-      ])
+      const maps = {}
+      await Promise.all([...BAKED, 'env'].map(async name => {
+        const t = maps[name] = await this.texture(`/gallery/${theme}/${name}.webp`)
+        t.flipY = false
+        if (name === 'env') { t.wrapS = RepeatWrapping; return }
+        t.generateMipmaps = false
+        t.minFilter = t.magFilter = LinearFilter
+        this.renderer.initTexture(t)
+      }))
+      return this.lights[theme] = { maps, peaks }
     })().catch(e => { delete this.loaded[theme]; throw e }))
   }
 
-  setEvening(v) {
-    this.evening = v
-    this.shared.evening.value = v
-    this.scene.background.lerpColors(SKY.day, SKY.evening, v)
-    this.displays.flat().forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(1, 0.8, v) }) // white screens would glare in a dark room
-    this.renderer.toneMappingExposure = MathUtils.lerp(EXPOSURE.day, EXPOSURE.evening, v)
+  /** Show one light, without a fade. */
+  showLight(theme) {
+    if (!this.lights[theme]) return
+    this.from = this.to = theme
+    this.setSlot('A', theme, this.lights[theme])
+    this.setSlot('B', theme, this.lights[theme])
+    this.setBlend(0)
   }
 
-  /** Fade the light. `onMiddle` runs halfway, when dark and light text are equally readable. */
+  setBlend(v) {
+    this.blend = this.shared.blend.value = v
+    if (!this.from) return
+    const a = LIGHTS[this.from], b = LIGHTS[this.to]
+    this.scene.background.lerpColors(a.sky, b.sky, v)
+    this.renderer.toneMappingExposure = MathUtils.lerp(a.exposure, b.exposure, v)
+    this.displays.flat().forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
+    this.projectors.forEach(p => { p.strength = MathUtils.lerp(a.beam, b.beam, v) })
+  }
+
+  /** Fade the light. `onMiddle` runs halfway, when the page changes its colours too. */
   async changeTheme(theme, onMiddle) {
+    this.wanted = theme
     try { await this.loadLight(theme) } catch { onMiddle(); return }
-    if (!this.visible || !this.ready) { this.setEvening(theme === 'evening' ? 1 : 0); onMiddle(); this.invalidate(); return }
-    this.tween?.onMiddle?.()
-    this.tween = { from: this.evening, to: theme === 'evening' ? 1 : 0, t: 0, onMiddle }
+    if (this.wanted !== theme) return // another light was chosen while this one loaded
+    if (!this.visible || !this.ready) { this.tween = null; this.showLight(theme); onMiddle(); this.invalidate(); return }
+    if (this.tween) this.queued = { theme, onMiddle } // finish the running fade first
+    else this.fade(theme, onMiddle)
+  }
+
+  fade(theme, onMiddle) {
+    if (theme === this.to) { onMiddle(); return }
+    this.to = theme
+    this.setSlot('B', theme, this.lights[theme])
+    this.tween = { t: 0, onMiddle }
     this.invalidate()
   }
 
@@ -213,16 +234,25 @@ class Engine {
 
     if (this.tween) {
       const w = this.tween
-      w.t += dt / THEME_SECONDS
-      this.setEvening(MathUtils.lerp(w.from, w.to, MathUtils.smoothstep(w.t, 0, 1)))
+      w.t += dt / THEME_SECONDS * (this.queued ? 3 : 1)
+      this.setBlend(MathUtils.smoothstep(w.t, 0, 1))
       if (w.t >= 0.5 && w.onMiddle) { w.onMiddle(); w.onMiddle = null }
-      if (w.t >= 1) this.tween = null
+      if (w.t >= 1) {
+        this.tween = null
+        this.showLight(this.to)
+        const next = this.queued
+        this.queued = null
+        if (next) this.fade(next.theme, next.onMiddle)
+      }
       moving = true
     }
 
     const pos = settle(this.progress)
     if (this.figure && pos < 1 && this.figure.update(dt)) moving = true
     for (const d of this.displays) for (const s of d ?? []) if (s.update(dt)) moving = true
+    // Straight in front of a display the beam passes behind the menu, so it steps back there
+    const beam = MathUtils.lerp(1, 0.14, MathUtils.smoothstep(pos, 1.25, 1.9))
+    this.projectors.forEach((p, i) => p.follow(this.displays[i], beam))
     if (!moving && pos >= FIRST_PROJECT) this.prepare(Math.round(pos) - FIRST_PROJECT)
     this.onFrame?.(pos)
 

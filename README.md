@@ -38,7 +38,7 @@ src/components/gallery/  hero and gallery labels (HTML)
 src/components/sections/ page sections
 src/components/work/     project visuals
 src/components/ui/       shared parts, quick answers and mini game
-src/gallery/             3D hall: path.js (camera), engine.js (loop, loading), projector.js (picture changes), figure.js (assistant), materials.js
+src/gallery/             3D hall: path.js (camera), engine.js (loop, loading), projector.js (picture changes, night beams), figure.js (assistant), materials.js
 src/lib/                 router and contact form
 src/styles/tokens.css    colours, type scale and spacing
 ```
@@ -48,6 +48,7 @@ src/styles/tokens.css    colours, type scale and spacing
 The gallery runs on screens from 1024 px with WebGL 2. Phones, visitors who prefer reduced
 motion and anyone who picks "View as list" get a picture of the hall and a regular project list.
 
-The light in the hall is calculated in Blender and stored in `assets/gallery/day` and `assets/gallery/evening`.
+The light in the hall is calculated in Blender and stored in `assets/gallery/day`, `evening` (sunset) and `night`.
+Their colours, exposure and projector beams are set in `LIGHTS` (`engine.js`) and `PAINT` (`materials.js`).
 Camera, labels and progress all come from one number, the scroll position (`settle()` in `src/gallery/path.js`).
 To add a project to the hall, add it to `PROJECTS`; a fifth bay needs a longer hall model.

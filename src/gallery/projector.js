@@ -1,4 +1,4 @@
-import { MathUtils, ShaderMaterial, Texture } from 'three'
+import { AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CircleGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, ShaderMaterial, Texture, Vector2, Vector3 } from 'three'
 
 // A display works like a projector: the lamp goes down, the slide is changed in the dark,
 // and the next picture comes into focus. The hall's floor reflects it on the way.
@@ -72,5 +72,75 @@ export class Screen {
     u.soft.value = 1 - MathUtils.smoothstep(x, 0.15, 1)
     if (x === 1) this.t = null
     return true
+  }
+}
+
+// The lens hangs below the ceiling, in front of the display. Metres from the centre of the display.
+const LENS = new Vector3(0, 3.62, 1.95)
+const FACE = 0.106 // the surface of the display
+
+const beamVertex = /* glsl */`varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
+// Light in the air between the lens and the picture. It is added up along the line of sight, so the
+// beam has soft edges from every angle.
+const beamFragment = /* glsl */`
+uniform vec3 lens, eye; uniform vec2 size; uniform float strength; varying vec3 vP;
+void cut(float a, float b, inout float t0, inout float t1) { // keep the part of the line where a + b t > 0
+  if (abs(b) < 1e-5) { if (a < 0.) t1 = t0 - 1.; return; }
+  float t = -a / b; if (b > 0.) t0 = max(t0, t); else t1 = min(t1, t);
+}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vP - eye); float t0 = 0., t1 = distance(eye, vP);
+  // s grows from 0 at the lens to 1 at the picture
+  float s0 = (lens.z - eye.z) / (lens.z - ${FACE}), s1 = -d.z / (lens.z - ${FACE});
+  float y0 = eye.y - lens.y * (1. - s0), y1 = d.y + lens.y * s1;
+  cut(s0, s1, t0, t1);
+  cut(size.x * s0 - eye.x, size.x * s1 - d.x, t0, t1); cut(size.x * s0 + eye.x, size.x * s1 + d.x, t0, t1);
+  cut(size.y * s0 - y0, size.y * s1 - y1, t0, t1); cut(size.y * s0 + y0, size.y * s1 + y1, t0, t1);
+  if (t1 <= t0) discard;
+  float sum = 0., j = hash(gl_FragCoord.xy);
+  for (int i = 0; i < 10; i++) {
+    float t = mix(t0, t1, (float(i) + j) / 10.), s = max(s0 + s1 * t, .02);
+    vec2 q = abs(vec2(eye.x + d.x * t, y0 + y1 * t)) / (size * s);
+    vec2 e = smoothstep(vec2(1.), vec2(.72), q);
+    sum += e.x * e.y / (.14 + s) * (1. - smoothstep(.45, 1., s));
+  }
+  gl_FragColor = vec4(vec3(.78, .88, 1.) * strength * .1 * sum / 10. * (t1 - t0), 1.);
+  #include <colorspace_fragment>
+}`
+
+/** The projector over a display. Its beam follows the lamp of the picture, so it dims when the slide changes. */
+export class Projector extends Group {
+  constructor({ w, h }) {
+    super()
+    this.strength = 0
+    const body = new Mesh(new BoxGeometry(0.42, 0.16, 0.36), new MeshBasicMaterial({ color: '#17181a' }))
+    body.position.set(0, LENS.y + 0.09, LENS.z + 0.13)
+    const rod = new Mesh(new BoxGeometry(0.03, 0.5, 0.03), body.material)
+    rod.position.set(0, LENS.y + 0.4, LENS.z + 0.13)
+    this.glass = new Mesh(new CircleGeometry(0.05, 24), new MeshBasicMaterial({ color: '#dcebff', toneMapped: false }))
+    this.glass.position.copy(LENS)
+    this.glass.lookAt(0, 0, 0)
+
+    const [x, y] = [w / 2, h / 2]
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute([...LENS, -x, -y, FACE, x, -y, FACE, x, y, FACE, -x, y, FACE], 3))
+    geometry.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]) // open towards the picture, so the beam never veils it
+    this.beam = new Mesh(geometry, new ShaderMaterial({
+      vertexShader: beamVertex, fragmentShader: beamFragment,
+      uniforms: { lens: { value: LENS }, eye: { value: new Vector3() }, size: { value: new Vector2(x, y) }, strength: { value: 0 } },
+      side: BackSide, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    }))
+    this.beam.renderOrder = 3
+    this.beam.onBeforeRender = (_, __, camera) => { this.worldToLocal(this.beam.material.uniforms.eye.value.setFromMatrixPosition(camera.matrixWorld)) }
+    this.add(body, rod, this.glass, this.beam)
+  }
+
+  follow(screens, amount) {
+    const lamp = screens.reduce((sum, s) => sum + s.material.uniforms.lamp.value, 0) / screens.length
+    const on = this.strength * lamp
+    this.beam.material.uniforms.strength.value = on * amount
+    this.beam.visible = on > 0.002
+    this.glass.material.color.setRGB(0.05 + 0.75 * on, 0.05 + 0.84 * on, 0.06 + 0.94 * on)
   }
 }

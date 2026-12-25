@@ -56,7 +56,7 @@ export const PROJECTS = [
     highlights: ['Hands risky conversations to a person with a summary', 'Runs tasks only after the customer confirms', 'Includes a visual workflow builder'],
     note:    'This is a demo for a fictional company. It runs entirely in the browser, and every customer, balance and integration is simulated.',
     slides:  [
-      { title: 'Agent inbox', shots: [{ src: 'bridgedesk-inbox', w: 1600, h: 1000, alt: 'BridgeDesk agent inbox with an urgent conversation, the chat thread and a hand-off summary' }] },
+      { title: 'Agent inbox', shots: [{ src: 'bridgedesk-inbox', w: 1600, h: 1000, alt: 'BridgeDesk agent inbox: an urgent card fraud case is open, with the conversation and a reply being written' }] },
       { title: 'Customer chat', shots: [{ src: 'bridgedesk-chat', w: 1600, h: 1000, alt: 'BridgeDesk customer chat beside a trace of how the message was understood' }] },
       { title: 'Workflow builder', shots: [{ src: 'bridgedesk-flow', w: 1600, h: 1000, alt: 'BridgeDesk workflow canvas for high-risk hand-offs' }] },
     ],
@@ -94,13 +94,20 @@ export const PROJECTS = [
     highlights: ['Guests order and track from a table QR code', 'Kitchen, tables, menu and analytics share one system', 'AI drafts descriptions and flags allergens'],
     note:    'MenuVerse has no public demo yet. The screens use sample restaurant data. I can walk you through it on a call.',
     slides:  [
+      { title: 'Ordering by phone', shots: [{ src: 'menuverse-guest', w: 1600, h: 1000, alt: 'Three MenuVerse guest screens: the menu, a dish, and an order being prepared' }] },
       { title: 'Kitchen display', shots: [{ src: 'menuverse-kitchen', w: 1600, h: 1000, alt: 'MenuVerse kitchen display with orders grouped into new, preparing and ready' }] },
       { title: 'Live orders', shots: [{ src: 'menuverse-orders', w: 1600, h: 1000, alt: 'MenuVerse order list with status filters and actions' }] },
-      { title: 'Ordering by phone', shots: [{ src: 'menuverse-guest', w: 1600, h: 1000, alt: 'Three MenuVerse guest screens: the menu, a dish, and an order being prepared' }] },
     ],
     gallery: [
-      { slide: 1, caption: 'Live order management for the restaurant team.' },
-      { slide: 2, caption: 'The guest side: browse the menu, choose a dish and follow the order.' },
+      { slide: 1, caption: 'The kitchen screen: each order moves from new to ready.' },
+      { slide: 2, caption: 'Live order management for the restaurant team.' },
+    ],
+    // Photos in the sample menu, all from Wikimedia Commons
+    photos:  [
+      { title: 'Restaurant kitchen', by: 'Michael Browning', licence: 'CC0 1.0', terms: 'https://creativecommons.org/publicdomain/zero/1.0/', file: 'Chefs_at_Work_(Unsplash).jpg' },
+      { title: 'Paneer tikka', by: 'Sonja Pauen', licence: 'CC BY 2.0 DE', terms: 'https://creativecommons.org/licenses/by/2.0/de/', file: 'Panir_Tikka_Indian_cheese_grilled.jpg' },
+      { title: 'Samosas', by: 'kspoddar', licence: 'CC BY-SA 2.0', terms: 'https://creativecommons.org/licenses/by-sa/2.0/', file: 'Samosachutney.jpg' },
+      { title: 'Butter chicken', by: 'stu_spivack', licence: 'CC BY-SA 2.0', terms: 'https://creativecommons.org/licenses/by-sa/2.0/', file: 'Chicken_makhani.jpg' },
     ],
     live:    null,
     code:    null,
