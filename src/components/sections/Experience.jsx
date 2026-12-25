@@ -1,32 +1,38 @@
+import { useRef } from 'react'
 import SectionHead from '../ui/SectionHead'
 import { EXPERIENCE } from '../../data/portfolio'
+import { gsap, useGSAP } from '../../lib/gsap'
 
 export default function Experience() {
+  const list = useRef(null)
+
+  // The line follows the reader down the timeline
+  useGSAP(() => {
+    gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.from('.timeline-line', { scaleY: 0, ease: 'none', scrollTrigger: { trigger: list.current, start: 'top 70%', end: 'bottom 70%', scrub: true } })
+    })
+  }, { scope: list })
+
   return (
-    <section id="experience" aria-labelledby="exp-title" className="section">
+    <section id="experience" aria-labelledby="exp-title" className="section bg-[var(--bg-2)]">
       <div className="wrap">
         <SectionHead id="exp-title" title="Experience" lede="Company, freelance and contract work since 2023." />
-        <div className="border-t border-[var(--line)]" data-reveal>
-          {EXPERIENCE.map((x, i) => (
-            <details key={x.period} open={i === 0} className="role group border-b border-[var(--line)]">
-              <summary className="grid cursor-pointer gap-1 py-6 pr-10 md:grid-cols-12 md:items-baseline md:gap-8">
-                <span className="text-small text-[var(--text-3)] md:col-span-3">{x.period}</span>
-                <span className="md:col-span-9">
-                  <span className="block font-display text-subtitle font-semibold">{x.role}</span>
-                  <span className="mt-0.5 block text-[var(--text-2)]">{x.org} · {x.place}</span>
-                </span>
-              </summary>
-              <div className="pb-8 md:grid md:grid-cols-12 md:gap-8">
-                <div className="md:col-span-8 md:col-start-4">
-                  <ul className="space-y-2.5 text-[var(--text-2)]">
-                    {x.points.map(pt => <li key={pt} className="dash">{pt}</li>)}
-                  </ul>
-                  <p className="mt-5 text-small text-[var(--text-3)]">{x.stack.join(', ')}</p>
-                </div>
+        <ol ref={list} className="timeline">
+          <li className="timeline-line" aria-hidden="true" role="presentation" />
+          {EXPERIENCE.map(x => (
+            <li key={x.period} className="timeline-item">
+              <p className="timeline-when">{x.period}</p>
+              <div>
+                <h3 className="text-title font-semibold">{x.role}</h3>
+                <p className="mt-1 text-lead text-[var(--text-2)]">{x.org}, {x.place}</p>
+                <ul className="mt-5 max-w-[46rem] space-y-2.5 text-[var(--text-2)]">
+                  {x.points.map(pt => <li key={pt} className="dash">{pt}</li>)}
+                </ul>
+                <p className="mt-5 text-small text-[var(--text-3)]">{x.stack.join(', ')}</p>
               </div>
-            </details>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   )

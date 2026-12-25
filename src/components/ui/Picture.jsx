@@ -17,14 +17,6 @@ export default function Picture({ name, alt, w, h, sizes, eager = false, classNa
 
 export function Phone({ name, alt, className = '', eager = false }) {
   return (
-    <img
-      src={`/work/${name}.webp`}
-      alt={alt}
-      width="585"
-      height="1266"
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-      className={`h-auto rounded-[9.2%/4.3%] shadow-[0_24px_48px_-24px_rgba(8,40,30,0.55)] ${className}`}
-    />
+    <img src={`/work/${name}.webp`} alt={alt} width="585" height="1266" loading={eager ? 'eager' : 'lazy'} decoding="async" className={`block h-auto w-full ${className}`} />
   )
 }

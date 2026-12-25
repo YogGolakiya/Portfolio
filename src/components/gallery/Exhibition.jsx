@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ArrowRight } from 'lucide-react'
 import { Face } from '../brand/Logo'
 import ExtLink from '../ui/ExtLink'
-import HeroText from './HeroText'
+import { HeroBody, HeroHead } from './HeroText'
 import { PROJECTS } from '../../data/portfolio'
 import { FIRST_PROJECT, labelEdge, presence, STEP_VH, STOPS } from '../../gallery/path'
 import { openCase } from '../../lib/displayTransition'
@@ -43,6 +43,7 @@ export default function Exhibition({ onUnavailable, onList }) {
     })
     bar.current.dataset.on = pos > 0.4
     dots.current.forEach((el, k) => {
+      if (!el) return
       const i = FIRST_PROJECT + k
       el.style.setProperty('--fill', Math.max(0, Math.min(1, pos - i + 1)))
       if (Math.round(pos) === i) el.setAttribute('aria-current', 'step')
@@ -70,6 +71,7 @@ export default function Exhibition({ onUnavailable, onList }) {
 
       const place = () => PROJECTS.forEach((_, i) => {
         const el = displays.current[i]
+        if (!el) return // the page is being replaced
         const r = e.screenRect(i)
         for (const k in r) el.style[k] = `${r[k]}px`
         const edge = labelEdge(i, e.w / e.h) * e.w
@@ -129,7 +131,7 @@ export default function Exhibition({ onUnavailable, onList }) {
         <div ref={host} className="stage-canvas" data-ready={ready} />
 
         <div ref={el => { layers.current[0] = el }} className="stage-layer">
-          <div className="stage-hero"><HeroText /></div>
+          <div className="stage-hero"><HeroHead /><div className="mt-6"><HeroBody /></div></div>
           <Link to="/#work" className="rise scroll-cue" style={{ '--i': 9 }}>Scroll to walk in</Link>
         </div>
 
@@ -137,7 +139,7 @@ export default function Exhibition({ onUnavailable, onList }) {
         {PROJECTS.map((p, i) => (
           <article key={p.id} ref={el => { layers.current[i + 1] = el }} className="stage-layer" aria-labelledby={`label-${p.id}`}>
             <div className="stage-label">
-              <p className="flex items-center gap-2.5 text-small text-[var(--text-2)]"><Face size={18} /> {p.type}</p>
+              <p className="flex items-center gap-2.5 text-small text-[var(--text-2)]"><Face size={18} still /> {p.type}</p>
               <h3 id={`label-${p.id}`} className="mt-3 text-heading font-semibold">{p.title}</h3>
               <p className="mt-4 text-lead">{p.summary}</p>
               <ul className="mt-5 space-y-2 text-[var(--text-2)] [@media(max-height:760px)]:hidden">

@@ -33,7 +33,8 @@ export default function App() {
     if (reduced) return
     const q = gsap.utils.selector(main)
 
-    const blocks = q('[data-reveal]')
+    // Opacity only: hidden visibility would take links out of the keyboard order
+    const blocks = q('[data-reveal], .project-panel')
     if (blocks.length) {
       gsap.set(blocks, { opacity: 0, y: 20 })
       ScrollTrigger.batch(blocks, {
@@ -42,16 +43,6 @@ export default function App() {
         onEnter: batch => gsap.to(batch, { opacity: 1, y: 0, duration: 0.6, stagger: 0.07, ease: 'power3.out', overwrite: true }),
       })
     }
-
-    // Opacity only: hidden visibility would take links out of the keyboard order
-    // Each project arrives as one moment: its surface, then the screen inside, then the words
-    q('.project-panel').forEach(panel => {
-      const [media, copy] = panel.children
-      gsap.timeline({ scrollTrigger: { trigger: panel, start: 'top 78%', once: true }, defaults: { ease: 'power3.out' } })
-        .from(media, { opacity: 0, y: 36, duration: 0.8 })
-        .from(media.querySelector('.project-shot'), { yPercent: 7, duration: 1 }, 0)
-        .from(copy.children, { opacity: 0, y: 14, duration: 0.5, stagger: 0.05 }, 0.2)
-    })
   }, { scope: main, dependencies: [reduced, path, gallery], revertOnUpdate: true })
 
   // Web fonts and opened sections change the layout, so re-measure the triggers

@@ -48,13 +48,19 @@ export const PROJECTS = [
       { title: 'Five languages',     text: 'Customer replies in English, Spanish, Arabic, Malayalam and Hindi, including right-to-left layout.' },
       { title: 'Privacy first',      text: 'Passwords, codes and card numbers are removed before a message is stored.' },
     ],
+    steps: [
+      { title: 'A customer writes', text: 'In English, Spanish, Arabic, Malayalam or Hindi. Private details are removed first.' },
+      { title: 'BridgeDesk finds the intent', text: 'It compares the likely meanings and asks a question when two are close.' },
+      { title: 'It answers or acts', text: 'Answers come from approved articles. Actions wait for the customer to confirm.' },
+      { title: 'A person takes over', text: 'Risky or unclear cases reach an agent with the reason and a summary.' },
+    ],
     highlights: ['Hands risky conversations to a person with a summary', 'Runs tasks only after the customer confirms', 'Includes a visual workflow builder'],
     note:    'This is a demo for a fictional company. It runs entirely in the browser, and every customer, balance and integration is simulated.',
-    surface: '#dfe9e4',
     cover:   { src: 'bridgedesk-inbox', alt: 'BridgeDesk agent inbox with an urgent conversation, the chat thread and a hand-off summary', w: 1600, h: 1000 },
     gallery: [
       { src: 'bridgedesk-chat', w: 1600, h: 1000, alt: 'BridgeDesk customer chat beside a trace of how the message was understood', caption: 'A fraud report goes straight to a person. The trace shows why.' },
       { src: 'bridgedesk-flow', w: 1600, h: 1000, alt: 'BridgeDesk workflow canvas for high-risk hand-offs', caption: 'The hand-off workflow, built on the visual canvas.' },
+      { src: 'bridgedesk-knowledge', w: 1600, h: 1000, alt: 'BridgeDesk knowledge base with the language versions of each article', caption: 'Approved articles, with the languages that are ready for each one.' },
     ],
     live:    'https://bridgedesk-neon.vercel.app',
     code:    null,
@@ -76,12 +82,18 @@ export const PROJECTS = [
       { title: 'Room to grow',         text: 'Staff roles, branches, reservations, loyalty and promotions are part of the same system.' },
       { title: 'Dish viewer',          text: 'A dish photo can be shown in an interactive 3D viewer on the menu.' },
     ],
+    steps: [
+      { title: 'Scan', text: 'A guest scans the code on the table and opens the menu on their phone.' },
+      { title: 'Order', text: 'They filter by diet or allergen, order, and follow the progress.' },
+      { title: 'Cook', text: 'The kitchen screen shows the order and moves it from confirmed to ready.' },
+      { title: 'Review', text: 'The owner sees revenue, top dishes and busy hours in the dashboard.' },
+    ],
     highlights: ['Guests order and track from a table QR code', 'Kitchen, tables, menu and analytics share one system', 'AI drafts descriptions and flags allergens'],
     note:    'MenuVerse has no public demo yet. The screens use sample restaurant data. I can walk you through it on a call.',
-    surface: '#f6ebe2',
     cover:   { src: 'menuverse-kitchen', alt: 'MenuVerse kitchen display with orders grouped into new, preparing and ready', w: 1600, h: 1000 },
     gallery: [
       { src: 'menuverse-orders', w: 1600, h: 1000, alt: 'MenuVerse order list with status filters and actions', caption: 'Live order management for the restaurant team.' },
+      { src: 'menuverse-menu', phone: true, alt: 'MenuVerse menu on a guest phone with search, filters and a dish', caption: 'What a guest sees after scanning the table code.' },
     ],
     live:    null,
     code:    null,
@@ -104,15 +116,23 @@ export const PROJECTS = [
       { title: 'Help that remembers',     text: 'A branch officer receives the issue, the checks already made and a preferred call-back time.' },
       { title: 'Changed by testing',      text: 'Three user tests led to India time on every step and plainer words for each stage.' },
     ],
+    steps: [
+      { title: 'Ask', text: 'A survey of 43 Keralites in the UAE showed where sending money goes wrong.' },
+      { title: 'Shape', text: 'Idea workshops narrowed the problem to one question: did it reach home?' },
+      { title: 'Build', text: 'I turned the screens into a clickable web prototype in English and Malayalam.' },
+      { title: 'Test', text: 'Three user tests led to India time on every step and plainer words.' },
+    ],
     highlights: ['Shows what the family receives before you send', 'Tracks every step in UAE and India time', 'Revised after three user tests and a 43-response survey'],
     note:    'A Master of Digital Transformation project at the University of Wollongong in Dubai. It is not affiliated with Kerala Gramin Bank. Sign-up and transfers are simulated, and amounts are examples.',
-    surface: '#dce6e1',
     phones:  [
       { src: 'kgb-home', alt: 'Prototype home screen showing that the last transfer arrived' },
       { src: 'kgb-confirm', alt: 'Prototype confirm screen showing the amount the family receives' },
       { src: 'kgb-track', alt: 'Prototype tracker with each transfer step in UAE and India time' },
     ],
-    gallery: [],
+    gallery: [
+      { src: 'kgb-start', phone: true, alt: 'Prototype welcome screen with sign-up by UAE PASS or passport', caption: 'Sign-up starts from the UAE, without an Indian SIM.' },
+      { src: 'kgb-officer', phone: true, alt: 'Prototype help screen with the summary a branch officer receives and call-back times', caption: 'The officer gets the issue, what was checked and a time to call.' },
+    ],
     live:    'https://kgb-demo.vercel.app',
     code:    null,
   },
@@ -120,11 +140,11 @@ export const PROJECTS = [
 
 // ─── Services: each one points at work that backs it up ───────────────────
 export const SERVICES = [
-  { title: 'Full-stack web applications', text: 'Customer portals, booking flows and internal tools, from the first screen to the database.', proof: 'Freelance work since 2024', to: '/#experience' },
-  { title: 'SaaS products and dashboards', text: 'Accounts, roles, live data and reporting, designed and built as one product.', proof: 'MenuVerse AI', to: '/projects/menuverse' },
-  { title: 'AI assistants and automation', text: 'Assistants that answer from your own content, and hand over to your team when they should.', proof: 'BridgeDesk', to: '/projects/bridgedesk' },
-  { title: 'E-commerce platforms', text: 'Product catalogues, checkout and payment integration with Stripe or Razorpay.', proof: 'E-commerce platform', to: '/#other-work' },
-  { title: 'Custom business websites', text: 'Fast, mobile-first sites with enquiry forms, hosting, domain setup and launch.', proof: 'Dr. Wall Care and Krishna Motors', to: '/#other-work' },
+  { title: 'Full-stack web applications', text: 'Customer portals, booking flows and internal tools, from the first screen to the database.', proof: 'Freelance work since 2024', to: '/#experience', image: 'ad-managment' },
+  { title: 'SaaS products and dashboards', text: 'Accounts, roles, live data and reporting, designed and built as one product.', proof: 'MenuVerse AI', to: '/projects/menuverse', image: 'menuverse-kitchen-800' },
+  { title: 'AI assistants and automation', text: 'Assistants that answer from your own content, and hand over to your team when they should.', proof: 'BridgeDesk', to: '/projects/bridgedesk', image: 'bridgedesk-chat-800' },
+  { title: 'E-commerce platforms', text: 'Product catalogues, checkout and payment integration with Stripe or Razorpay.', proof: 'E-commerce platform', to: '/#other-work', image: 'shopping' },
+  { title: 'Custom business websites', text: 'Fast, mobile-first sites with enquiry forms, hosting, domain setup and launch.', proof: 'Dr. Wall Care and Krishna Motors', to: '/#other-work', image: 'krishna' },
 ]
 
 export const PROCESS = [

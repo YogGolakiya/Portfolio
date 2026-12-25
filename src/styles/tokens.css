@@ -24,6 +24,11 @@
 
   --nav-bg: rgba(244, 241, 234, 0.95);
 
+  /* Gallery wall outside the 3D hall, matched to its materials */
+  --wall-tone:  #d8d0c1;
+  --floor-tone: #cbbfa9;
+  --frame-shadow: rgba(58, 46, 28, 0.42);
+
   /* Type: one variable family, wide for headings */
   --font: 'Archivo', ui-sans-serif, system-ui, sans-serif;
 
@@ -84,4 +89,8 @@
   --on-accent:  #07131f;
 
   --nav-bg: rgba(18, 19, 22, 0.95);
+
+  --wall-tone:  #35373c;
+  --floor-tone: #26282c;
+  --frame-shadow: rgba(0, 0, 0, 0.55);
 }

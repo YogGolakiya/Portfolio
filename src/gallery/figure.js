@@ -16,6 +16,7 @@ const elbowFix = new Quaternion().setFromUnitVectors(bent, foreInShoulder)
 const ease = x => { const t = MathUtils.clamp(x, 0, 1); return t * t * (3 - 2 * t) }
 const q = new Quaternion(), q2 = new Quaternion(), identity = new Quaternion()
 
+const SMILE_Y = 0.177 // height of the corners of the mouth inside the head
 const WAVE = 3.1 // seconds: turn and raise, two waves, lower
 
 export class Figure {
@@ -23,8 +24,11 @@ export class Figure {
     this.j = Array.from({ length: 8 }, (_, i) => scene.getObjectByName(`j${i}`))
     this.eyes = scene.getObjectByName('eye_1')
     this.base = this.j[0].rotation.y
-    this.eyeY = 0.22 // eye height inside the head: the line the blink closes on
+    this.eyeY = 0.225 // eye height inside the head: the line the blink closes on
     this.eyeBase = { y: this.eyes.position.y, s: this.eyes.scale.y }
+    this.smile = scene.getObjectByName('smile_1')
+    this.smileBase = { y: this.smile.position.y, x: this.smile.scale.x, s: this.smile.scale.y }
+    this.happy = 0
     this.wave = null
     this.look = { x: 0, y: 0, tx: 0, ty: 0 }
     this.pose(0, 0, 0)
@@ -51,17 +55,26 @@ export class Figure {
     l.x = MathUtils.damp(l.x, l.tx, 5, dt)
     l.y = MathUtils.damp(l.y, l.ty, 5, dt)
     let moving = Math.abs(l.x - l.tx) + Math.abs(l.y - l.ty) > 0.002
-    let raise = 0, swing = 0, turn = 0, blink = 0
+    let raise = 0, swing = 0, turn = 0, blink = 0, smile = 0
     if (this.wave !== null) {
       this.wave += dt
       const t = this.wave
       raise = ease((t - 0.1) / 0.75) * (1 - ease((t - 2.2) / 0.85))
       swing = Math.sin((t - 0.8) * Math.PI * 2 / 0.72) * ease((t - 0.75) / 0.2) * (1 - ease((t - 2.05) / 0.3))
+      smile = ease((t - 0.55) / 0.35)
       turn = -0.14 * ease(t / 0.6) * (1 - ease((t - 2.3) / 0.8))
       blink = Math.max(0, 1 - Math.abs(t - 0.42) / 0.09, 1 - Math.abs(t - 2.5) / 0.09)
       if (t > WAVE) this.wave = null
       moving = true
     }
+    // The smile arrives with the wave and stays
+    this.happy = MathUtils.damp(this.happy, Math.max(smile, this.greeted ? 1 : 0), 9, dt)
+    if (smile) this.greeted = true
+    this.smile.visible = this.happy > 0.02
+    this.smile.scale.x = this.smileBase.x * (0.35 + 0.65 * this.happy)
+    const curve = 0.15 + 0.85 * this.happy // from a flat line to a full arc
+    this.smile.scale.y = this.smileBase.s * curve
+    this.smile.position.y = SMILE_Y + (this.smileBase.y - SMILE_Y) * curve
     this.pose(raise, swing, turn)
     const open = 1 - 0.9 * blink
     this.eyes.scale.y = this.eyeBase.s * open

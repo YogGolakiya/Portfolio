@@ -1,5 +1,5 @@
 import {
-  Color, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
+  Color, DoubleSide, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
   PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -56,12 +56,18 @@ class Engine {
 
   loadModel() {
     return (this.model ??= (async () => {
-      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/gallery/hall.glb')
-      const eye = new MeshBasicMaterial({ color: '#dff1ff', toneMapped: false })
-      gltf.scene.traverse(o => { if (o.isMesh) o.material = this.materials[o.name.split('_')[0]] ?? eye })
-      this.floor = gltf.scene.getObjectByName('floor')
-      this.figure = new Figure(gltf.scene)
-      this.scene.add(gltf.scene)
+      const files = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+      const [hall, figure] = await Promise.all(['hall', 'figure'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)))
+      const light = new MeshBasicMaterial({ color: '#dff1ff', toneMapped: false, side: DoubleSide })
+      this.scene.add(hall, figure)
+      this.scene.traverse(o => {
+        if (!o.isMesh) return
+        const part = o.name.split('_')[0]
+        o.material = this.materials[part] ?? light
+        o.renderOrder = part === 'glass' ? 1 : this.materials[part] ? 0 : 2 // eyes and smile last, over the glass
+      })
+      this.floor = hall.getObjectByName('floor')
+      this.figure = new Figure(figure)
       // The first display must be there on arrival. The rest follow without holding up the hero.
       const rest = DISPLAYS.map((d, i) => () => this.hang(d, i))
       rest[0]().then(() => rest[1]?.()).then(() => rest[2]?.()).catch(() => {})

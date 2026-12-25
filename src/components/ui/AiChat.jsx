@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
-import { Bot, X, Send, Gamepad2, MessageSquare } from 'lucide-react'
+import { X, Send, Gamepad2, MessageSquare } from 'lucide-react'
 import MiniGame from './MiniGame'
+import { Face } from '../brand/Logo'
 import { EDUCATION, EXPERIENCE, PERSONAL, PROJECTS, SERVICES, SKILLS } from '../../data/portfolio'
 
 // ─── Quick-answer engine — keyword matching over src/data/portfolio.js, no API key needed ──
@@ -136,12 +137,11 @@ export default function AiChat() {
             animate={{ opacity: 1, y: 0,  scale: 1    }}
             exit={{    opacity: 0, y: 16, scale: 0.95 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="w-[min(340px,calc(100vw-32px))] rounded-[18px] overflow-hidden shadow-2xl flex flex-col"
+            className="w-[min(340px,calc(100vw-32px))] rounded-[4px] overflow-hidden shadow-2xl flex flex-col"
             style={{
               height: 'min(500px, calc(100svh - 160px))',
-              background: 'var(--nav-bg)',
+              background: 'var(--bg)',
               border: '1px solid var(--border2)',
-              backdropFilter: 'blur(24px)',
             }}
           >
             {/* Header */}
@@ -151,11 +151,11 @@ export default function AiChat() {
             >
               <div
                 className="w-8 h-8 rounded-[8px] flex items-center justify-center flex-shrink-0"
-                style={{ background: 'var(--a1t)' }}
+                style={{ background: view === 'game' ? 'var(--a1t)' : 'transparent' }}
               >
                 {view === 'game'
                   ? <Gamepad2 size={15} style={{ color: 'var(--a1)' }} />
-                  : <Bot      size={15} style={{ color: 'var(--a1)' }} />
+                  : <Face size={32} />
                 }
               </div>
 
@@ -219,9 +219,8 @@ export default function AiChat() {
                         {m.role === 'assistant' && (
                           <div
                             className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mr-2 mt-0.5"
-                            style={{ background: 'var(--a1t)' }}
-                          >
-                            <Bot size={11} style={{ color: 'var(--a1)' }} />
+                            >
+                            <Face size={24} still />
                           </div>
                         )}
                         <motion.div
@@ -244,9 +243,8 @@ export default function AiChat() {
                       <div className="flex justify-start">
                         <div
                           className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mr-2 mt-0.5"
-                          style={{ background: 'var(--a1t)' }}
-                        >
-                          <Bot size={11} style={{ color: 'var(--a1)' }} />
+                          >
+                          <Face size={24} still />
                         </div>
                         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '14px 14px 14px 4px' }}>
                           <Dots />
@@ -297,7 +295,7 @@ export default function AiChat() {
                       onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send(input)}
                       placeholder="Ask about Yog's experience…" aria-label="Your question"
                       disabled={loading}
-                      className="flex-1 bg-transparent text-[14px] outline-none placeholder:opacity-40 disabled:opacity-40"
+                      className="flex-1 bg-transparent text-[16px] outline-none placeholder:text-[var(--text-3)] disabled:opacity-40"
                       style={{ color: 'var(--text)' }}
                     />
                     <button
@@ -320,8 +318,8 @@ export default function AiChat() {
       {/* Toggle button */}
       <motion.button
         onClick={() => setOpen(p => !p)}
-        className="w-12 h-12 rounded-full flex items-center justify-center shadow-lg relative overflow-hidden"
-        style={{ background: 'var(--surface-2)', color: 'var(--text)', border: '1px solid var(--line-3)', cursor: 'pointer' }}
+        className="w-[52px] h-[52px] rounded-full flex items-center justify-center shadow-lg relative overflow-hidden"
+        style={open ? { background: 'var(--surface-2)', color: 'var(--text)', border: '1px solid var(--line-3)' } : { color: 'var(--text)' }}
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.93 }}
         aria-expanded={open} aria-label={open ? 'Close quick answers' : 'Open quick answers about Yog'}
@@ -336,10 +334,10 @@ export default function AiChat() {
             </motion.div>
           ) : (
             <motion.div key="bot"
-              initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
-              exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.18 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
             >
-              <MessageSquare size={20} />
+              <Face size={52} />
             </motion.div>
           )}
         </AnimatePresence>

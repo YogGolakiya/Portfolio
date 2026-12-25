@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import SectionHead from '../ui/SectionHead'
 import ExtLink from '../ui/ExtLink'
-import ProjectVisual from '../work/ProjectVisual'
+import ProjectWall from '../work/Wall'
 import { Link } from '../../lib/router'
 import { PROJECTS } from '../../data/portfolio'
 
@@ -14,7 +14,7 @@ function ProjectPanel({ project: p, flip }) {
         aria-hidden="true"
         className={`project-media block lg:col-span-7 ${flip ? 'lg:order-2' : ''}`}
       >
-        <ProjectVisual project={p} sizes="(min-width: 1240px) 640px, (min-width: 1024px) 55vw, 90vw" />
+        <ProjectWall project={p} sizes="(min-width: 1240px) 640px, (min-width: 1024px) 55vw, 90vw" />
       </Link>
 
       <div className="lg:col-span-5">

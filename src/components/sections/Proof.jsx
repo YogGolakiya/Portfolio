@@ -2,7 +2,7 @@ import { PROOF } from '../../data/portfolio'
 
 export default function Proof() {
   return (
-    <section id="proof" aria-labelledby="proof-title" className="border-y border-[var(--line)]">
+    <section id="proof" aria-labelledby="proof-title" className="bg-[var(--bg-2)]">
       <h2 id="proof-title" className="sr-only">Track record</h2>
       <dl className="wrap grid grid-cols-2 gap-x-6 gap-y-7 py-9 lg:grid-cols-4">
         {PROOF.map(p => (

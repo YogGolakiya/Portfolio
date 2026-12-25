@@ -38,10 +38,10 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="section border-t border-[var(--line)] bg-[var(--bg-2)]">
+    <section id="contact" aria-labelledby="contact-title" className="section">
       <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-6" data-reveal>
-          <h2 id="contact-title" className="text-heading font-semibold">Let's build something remarkable.</h2>
+          <h2 id="contact-title" className="text-display font-semibold">Let's build something remarkable.</h2>
           <p className="mt-6 max-w-[34rem] text-lead text-[var(--text-2)]">
             A few lines are enough: what it is for, who will use it and when you need it.
           </p>

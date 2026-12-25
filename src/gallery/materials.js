@@ -1,4 +1,4 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { BackSide, DataTexture, FrontSide, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
 
 const SURFACE = 0, PORCELAIN = 1, FLOOR = 2, METAL = 3, GLASS = 4
 
@@ -43,7 +43,9 @@ vec3 room(vec3 r, float lod) {
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void main() {
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N);
+  vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
+  if (KIND == 4 && dot(N, V) < 0.) N = -N;
+  vec3 R = reflect(-V, N);
   float fresnel = .04 + .96 * pow(1. - clamp(dot(N, V), 0., 1.), 5.);
   vec3 albedo = mix(colourDay, colourEve, evening), c;
   #if KIND < 3
@@ -54,7 +56,7 @@ void main() {
     #endif
     c = albedo * (1. + grainAmount * (g - .5)) * baked();
     #if KIND == 1
-      c += fresnel * .7 * room(R, 3.);
+      c += fresnel * (.62 * room(R, 2.) + .5 * room(R, 4.5));
     #elif KIND == 2
       vec2 s = vC.xy / vC.w * .5 + .5; s.y = 1. - s.y; s += (g - .5) * .012;
       float lod = 2.6 + g * 1.5, k = mix(gloss.x, gloss.y, evening);
@@ -65,7 +67,9 @@ void main() {
   #elif KIND == 3
     c = albedo * (room(R, 3.2) + .25 * room(N, 6.)) + fresnel * .3 * room(R, 2.);
   #else
-    c = albedo + (fresnel + .02) * room(R, 1.2);
+    // Dark glass: the room stays faint so the eyes and the smile read, only the windows glint
+    vec3 m = room(R, 2.6);
+    c = albedo + fresnel * .22 * m + .018 * clamp(m - 2.5, 0., 4.);
   #endif
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
@@ -107,7 +111,8 @@ export function createMaterials({ mirror, anisotropy }) {
     envDay: { value: null }, envEve: { value: null }, envPeakDay: { value: 1 }, envPeakEve: { value: 1 },
   }
   const make = (kind, day, eve, { amount = 0, scale = 0.3, gloss = [1, 1] } = {}) => new ShaderMaterial({
-    defines: { KIND: kind }, vertexShader: vertex, fragmentShader: fragment,
+    defines: { KIND: kind }, side: kind === GLASS ? BackSide : FrontSide, // the face plate is wound inwards
+    vertexShader: vertex, fragmentShader: fragment,
     uniforms: {
       ...shared,
       lightDay: { value: null }, lightEve: { value: null }, peakDay: { value: 1 }, peakEve: { value: 1 }, texel: { value: new Vector2(1, 1) },
@@ -125,5 +130,7 @@ export function createMaterials({ mirror, anisotropy }) {
     skirts: make(METAL, [0.05, 0.05, 0.055], [0.05, 0.05, 0.055]),
     glass:  make(GLASS, [0.002, 0.0022, 0.003], [0.002, 0.0022, 0.003]),
   }
+  Object.assign(materials.brass, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -40 }) // joints win over the sleeves they touch
+  materials.glass.depthWrite = false // the eyes and the smile sit in the glass, not behind it
   return { materials, shared }
 }
