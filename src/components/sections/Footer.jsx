@@ -1,52 +1,24 @@
-import { Github, Linkedin, Mail, Globe, ArrowUp } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
+import { Wordmark } from '../brand/YogMark'
 import { PERSONAL } from '../../data/portfolio'
 
 export default function Footer() {
-  const scrollTop = () => window.scrollTo({ top:0, behavior:'smooth' })
-
   return (
-    <footer
-      className="border-t px-[clamp(20px,5vw,64px)] py-7 flex items-center justify-between flex-wrap gap-4"
-      style={{ background:'var(--btn)', borderColor:'rgba(255,255,255,.06)' }}
-    >
-      <div className="font-serif text-[18px] font-black" style={{ color:'var(--btnt)' }}>
-        Yog Golakiya
-      </div>
-
-      <div className="flex items-center gap-5">
-        {[
-          { href:PERSONAL.github,    Icon:Github,   label:'GitHub'   },
-          { href:PERSONAL.linkedin,  Icon:Linkedin, label:'LinkedIn' },
-          { href:`mailto:${PERSONAL.email}`, Icon:Mail, label:'Email' },
-          { href:PERSONAL.portfolio, Icon:Globe,    label:'Portfolio' },
-        ].map(({ href, Icon, label }) => (
-          <a
-            key={label}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={label}
-            className="font-mono text-[10px] tracking-[.15em] flex items-center gap-1.5 transition-colors hover:text-[var(--a1)]"
-            style={{ color:'rgba(245,240,232,.35)' }}
-          >
-            <Icon size={13} />
-            <span className="hidden sm:inline">{label}</span>
+    <footer className="border-t border-[var(--line)]">
+      <div className="wrap flex flex-col gap-8 py-10 md:flex-row md:items-center md:justify-between">
+        <div>
+          <Wordmark size={24} />
+          <p className="mt-3 font-mono text-[12px] text-[var(--text-3)]">© 2026 Yog Golakiya · Dubai, UAE · Built with React, R3F &amp; GSAP</p>
+        </div>
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-6 font-mono text-[13px] text-[var(--text-2)]">
+          <a href={PERSONAL.github} target="_blank" rel="noreferrer" className="hover:text-[var(--cyan)]">GitHub ↗</a>
+          <a href={PERSONAL.linkedin} target="_blank" rel="noreferrer" className="hover:text-[var(--cyan)]">LinkedIn ↗</a>
+          <a href={`mailto:${PERSONAL.email}`} className="hover:text-[var(--cyan)]">Email</a>
+          <a href={PERSONAL.cv} download className="hover:text-[var(--cyan)]">Resume (PDF)</a>
+          <a href="#top" className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line-2)] hover:border-[var(--cyan)] hover:text-[var(--cyan)]" aria-label="Back to top">
+            <ArrowUp size={15} aria-hidden="true" />
           </a>
-        ))}
-      </div>
-
-      <div className="flex items-center gap-4">
-        <p className="text-[12px]" style={{ color:'rgba(245,240,232,.25)' }}>
-          © 2026 · Dubai, UAE
-        </p>
-        <button
-          onClick={scrollTop}
-          className="w-8 h-8 rounded-full flex items-center justify-center border transition-all hover:scale-110"
-          style={{ borderColor:'rgba(255,255,255,.15)', color:'rgba(245,240,232,.4)' }}
-          aria-label="Back to top"
-        >
-          <ArrowUp size={14} />
-        </button>
+        </nav>
       </div>
     </footer>
   )

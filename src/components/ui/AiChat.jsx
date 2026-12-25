@@ -3,84 +3,68 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Bot, X, Send, Sparkles, Zap, Gamepad2, MessageSquare } from 'lucide-react'
 import MiniGame from './MiniGame'
 
-// ─── Intent engine — no API key needed ───────────────────────────────────────
+// ─── Quick-answer engine — keyword matching over CV facts, no API key needed ──
 
-const has = (text, ...words) => words.some(w => text.includes(w))
+// `has` matches word starts ("opportunit" → opportunity); `word` matches whole words only ("hi" ≠ "hire")
+const has  = (text, ...words) => words.some(w => new RegExp(`(^|[^a-z])${w}`).test(text))
+const word = (text, ...words) => words.some(w => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(text))
 
 const RESPONSES = [
   {
-    when: t => has(t, 'hi', 'hello', 'hey', "what's up", 'howdy', 'good morning', 'good evening'),
-    say:  "Hi! I'm Yog's AI assistant. Ask me about his skills, projects, experience, or availability — I'll give you a straight answer.",
+    when: t => word(t, 'hi', 'hello', 'hey', 'good morning', 'good evening'),
+    say:  "Hi! These are quick answers drawn from Yog's CV — ask about his stack, projects, experience, or how to reach him.",
   },
   {
-    when: t => has(t, 'tech stack', 'technology', 'language', 'framework', 'tools', 'skill',
-                    'react', 'node', 'flutter', 'php', 'python', 'typescript', 'next.js', 'vue', 'angular',
-                    'what does he', 'what can he', 'what do you', 'use'),
-    say:  "Yog's core stack: React.js, Node.js, Express.js, MongoDB (MERN) — plus PHP/MySQL for client projects and Flutter for mobile. Frontend toolkit includes Next.js, TypeScript, Tailwind CSS, Framer Motion, and Three.js. He integrates AI tools including Claude, GPT-4o, LangChain, and n8n into real production systems.",
+    when: t => word(t, 'ai') || has(t, 'llm', 'gemini', 'gpt', 'claude', 'prompt', 'generative'),
+    say:  "Yog has built three AI products on the Gemini API: BizForge AI (business plans and analysis), MenuVerse AI (restaurant billing with 3D menu views) and an AI URL Security Scanner. He works with Gemini, GPT-4o and Claude, and uses Claude Code, Cursor and Copilot day to day.",
   },
   {
-    when: t => has(t, 'ai', 'llm', 'machine learning', 'artificial', 'gpt', 'claude', 'langchain',
-                    'watson', 'automation', 'n8n', 'hugging', 'pinecone', 'intelligent'),
-    say:  "Yog works with Claude AI, GPT-4o, LangChain, n8n workflow automation, IBM Watson AI Studio, HuggingFace, Pinecone, and GitHub Copilot. He's built AI chat integrations, automated client workflows with n8n, and is currently researching LLM orchestration and vector DB retrieval through his MSc at UOWD Dubai.",
+    when: t => has(t, 'stack', 'tech', 'technology', 'language', 'framework', 'skill', 'tools', 'react', 'node', 'python', 'typescript', 'next'),
+    say:  "Core stack: TypeScript, React, Next.js, Node.js, Express and Python, with MongoDB and MySQL. Integrations include Stripe, Razorpay, EmailJS and booking APIs; delivery uses Docker, GitHub Actions and Vercel.",
   },
   {
-    when: t => has(t, 'project', 'built', 'shipped', 'portfolio', 'work', 'app', 'application',
-                    'drwall', 'krishna', 'ecommerce', 'coffee', 'dayly', 'impressive', 'example'),
-    say:  "Yog has shipped 6+ production apps: Dr. Wall Care Products (drwallcare.com), Krishna Motors (krishnamotorss.com), a MERN e-commerce platform with Stripe checkout, a Firebase café ordering app, a PHP/MySQL ad management system, and Dayly — a Flutter offline habit & expense tracker. All live, all for real clients or users.",
+    when: t => has(t, 'project', 'built', 'portfolio', 'work', 'app', 'drwall', 'krishna', 'ecommerce', 'e-commerce', 'dayly', 'coffee'),
+    say:  "Headline products: BizForge AI, MenuVerse AI and the AI URL Security Scanner. Live web work includes Dr. Wall Care Products (drwallcare.com), Krishna Motors (krishnamotorss.com) and a MERN e-commerce platform with Stripe. See the Work section for the full list.",
   },
   {
-    when: t => has(t, 'mobile', 'flutter', 'ios', 'android', 'app store', 'play store', 'dayly'),
-    say:  "Yog built Dayly — an offline-first Flutter app combining habit tracking with expense management. Features include visual streaks, monthly heatmaps, budget alerts, and full analytics. All data stays on-device, no account required. Built with Flutter, Hive DB, Provider, and FL Chart. A second app is in development.",
+    when: t => has(t, 'experience', 'years', 'background', 'career', 'goyani', 'company', 'role', 'worked'),
+    say:  "3+ years: Full Stack Developer at Goyani Technologies (May 2023 – Apr 2024), self-employed freelance with 6+ production apps serving 20K+ monthly users (May 2024 – Jun 2026), then a remote contract via a Dubai freelance company delivering 25+ CMS websites (Jul – Sep 2026).",
   },
   {
-    when: t => has(t, 'experience', 'years', 'background', 'history', 'career', 'work history',
-                    'previous', 'worked at', 'goyani', 'company', 'past'),
-    say:  "2+ years of professional experience: Trainee Full-Stack Developer at Goyani Technologies, Surat (May 2023 – Apr 2024), then independent freelance delivering 6+ production apps for clients in e-commerce, automotive, and construction sectors. Full-cycle ownership from requirements to post-launch support on every project.",
+    when: t => has(t, 'result', 'impact', 'metric', 'performance', 'lighthouse', 'speed', 'test'),
+    say:  "A few outcomes from the CV: Lighthouse 62 → 94 and 45% faster Time-to-Interactive (freelance); deploy time cut 60% with CI/CD; at Goyani, bundle size −38%, mobile load 4.2s → 1.9s, and test coverage 45% → 82%.",
   },
   {
-    when: t => has(t, 'available', 'hire', 'job', 'role', 'position', 'open to', 'looking for',
-                    'opportunity', 'recruit', 'full.time', 'contract', 'notice', 'join', 'when'),
-    say:  "Yog is immediately available for full-time and contract roles. He's looking for senior Full-Stack, Frontend, or AI Integration positions in Dubai/GCC or remote. Open to hybrid too. No notice period needed.",
+    when: t => has(t, 'available', 'hire', 'hiring', 'job', 'position', 'open to', 'looking', 'opportunit'),
+    say:  "Yog is looking for Software Engineer roles in Dubai and is open to freelance product work. The fastest route is email: golakiyayog@gmail.com.",
   },
   {
-    when: t => has(t, 'salary', 'pay', 'compensation', 'package', 'ctc', 'how much', 'expect', 'rate'),
-    say:  "Yog is open to discussing a competitive package based on the role and scope. Reach out at golakiyayog@gmail.com to start that conversation directly.",
+    when: t => has(t, 'salary', 'pay', 'compensation', 'package', 'rate'),
+    say:  "That's best discussed directly — email golakiyayog@gmail.com.",
   },
   {
-    when: t => has(t, 'education', 'degree', 'university', 'uowd', 'msc', 'bca', 'study', 'college', 'qualification'),
-    say:  "Yog holds a BCA (Computer Application) from Veer Narmad South Gujarat University (2020–2023). He's currently pursuing an MSc in Digital Transformation at the University of Wollongong in Dubai (UOWD), started April 2026 — focusing on AI automation, LLM integration, and enterprise cloud architecture.",
+    when: t => has(t, 'education', 'degree', 'university', 'uowd', 'msc', 'bca', 'study', 'master'),
+    say:  "BCA from Veer Narmad South Gujarat University (2020–2023). Currently pursuing a Master of Digital Transformation at the University of Wollongong in Dubai (since Apr 2026), with Data Science and Cybersecurity coursework.",
   },
   {
-    when: t => has(t, 'freelance', 'client', 'independent', 'self-employed', 'own'),
-    say:  "Since May 2024, Yog has run a freelance practice delivering full-stack web applications across e-commerce, automotive, and construction industries. He manages the full cycle — requirements gathering, architecture, build, deployment, and post-launch support. Payment integrations include Stripe, Razorpay, and EmailJS.",
+    when: t => has(t, 'location', 'based', 'where', 'dubai', 'uae', 'remote'),
+    say:  "Yog is based in Dubai, UAE.",
   },
   {
-    when: t => has(t, 'location', 'based', 'where', 'dubai', 'uae', 'remote', 'relocat', 'gcс', 'gulf'),
-    say:  "Yog is based in Dubai, UAE. Open to roles across Dubai/GCC and fully remote positions globally. No relocation required for local roles.",
-  },
-  {
-    when: t => has(t, 'contact', 'email', 'phone', 'reach', 'message', 'linkedin', 'github', 'get in touch'),
-    say:  "📧 golakiyayog@gmail.com  |  📱 +971 503 07 8898  |  LinkedIn: yog-golakiya-456b26238  |  GitHub: YogGolakiya. He responds quickly — usually within a few hours.",
+    when: t => has(t, 'contact', 'email', 'phone', 'reach', 'linkedin', 'github'),
+    say:  "Email golakiyayog@gmail.com · phone +971 50 307 8898 · GitHub YogGolakiya · LinkedIn yog-golakiya-456b26238.",
   },
   {
     when: t => has(t, 'cv', 'resume', 'download', 'pdf'),
-    say:  "Yog's CV is available for download — hit the \"Download CV\" button in the Profile or Hero section. You can also email golakiyayog@gmail.com to request it directly.",
+    say:  "Use the Resume button in the navigation or the hero to download the PDF.",
   },
   {
-    when: t => has(t, 'strength', 'stand out', 'different', 'unique', 'best', 'why', 'advantage', 'value'),
-    say:  "Three things set Yog apart: (1) he ships — 6+ live production apps, not just side projects; (2) he's AI-native — Claude, GPT-4o, LangChain, and n8n are already in his workflow; (3) he owns the full product cycle, from client brief to post-launch support. No hand-holding needed.",
-  },
-  {
-    when: t => has(t, 'weakness', 'improve', 'learning', 'growth', 'challenge'),
-    say:  "Yog is actively deepening his mobile expertise through Flutter (Dayly is live), expanding into AI/ML research through his MSc at UOWD, and improving system design skills for large-scale distributed systems.",
-  },
-  {
-    when: t => has(t, 'thank', 'thanks', 'great', 'perfect', 'awesome', 'good', 'helpful'),
-    say:  "Happy to help! If you have more questions or want to set up a call with Yog directly, reach out at golakiyayog@gmail.com. He's very responsive.",
+    when: t => has(t, 'thank', 'thanks', 'great', 'awesome', 'helpful'),
+    say:  "Glad that helped. For anything else, email golakiyayog@gmail.com.",
   },
 ]
 
-const FALLBACK = "I can answer questions about Yog's tech stack, projects, experience, availability, education, or how to contact him. What would you like to know?"
+const FALLBACK = "I can answer questions about Yog's stack, projects, experience, results, education, or contact details. Try one of those."
 
 function getResponse(text) {
   const t = text.toLowerCase()
@@ -88,21 +72,21 @@ function getResponse(text) {
   return rule ? rule.say : FALLBACK
 }
 
-// ─── Typing delay — feels natural ────────────────────────────────────────────
-const thinkDelay = () => new Promise(r => setTimeout(r, 650 + Math.random() * 550))
+// Answers are instant — no simulated "thinking"
+const thinkDelay = () => Promise.resolve()
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 const GREETING = {
   role: 'assistant',
-  content: "Hi! I'm Yog's AI assistant — ask me anything about his skills, projects, or availability. I'm here to help you find the right hire.",
+  content: "Quick answers about Yog, drawn from his CV. Ask about his stack, projects, experience, or how to reach him.",
 }
 
 const CHIPS = [
   { label: 'Tech Stack',    q: "What is Yog's tech stack?" },
   { label: 'Key Projects',  q: "Tell me about Yog's key projects." },
-  { label: 'Availability',  q: "Is Yog available for hire?" },
-  { label: 'AI Experience', q: "What AI tools has Yog worked with?" },
+  { label: 'Results',       q: "What results has Yog delivered?" },
+  { label: 'AI Products',   q: "What AI products has Yog built?" },
 ]
 
 function Dots() {
@@ -188,12 +172,12 @@ export default function AiChat() {
 
               <div className="flex-1 min-w-0">
                 <p className="text-[13px] font-semibold leading-tight" style={{ color: 'var(--text)' }}>
-                  {view === 'game' ? 'Mini Game' : 'YG · AI Assistant'}
+                  {view === 'game' ? 'Mini Game' : 'Ask about Yog'}
                 </p>
                 <div className="flex items-center gap-1">
                   <Sparkles size={9} style={{ color: 'var(--a3)' }} />
                   <p className="font-mono text-[9px] tracking-[.12em]" style={{ color: 'var(--muted)' }}>
-                    {view === 'game' ? 'MEMORY MATCH · TECH EDITION' : 'ASK ME ANYTHING'}
+                    {view === 'game' ? 'MEMORY MATCH · TECH EDITION' : 'QUICK ANSWERS · FROM THE CV'}
                   </p>
                 </div>
               </div>
@@ -335,7 +319,7 @@ export default function AiChat() {
                       value={input}
                       onChange={e => setInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send(input)}
-                      placeholder="Ask about Yog's experience…"
+                      placeholder="Ask about Yog's experience…" aria-label="Your question"
                       disabled={loading}
                       className="flex-1 bg-transparent text-[12.5px] outline-none placeholder:opacity-40 disabled:opacity-40"
                       style={{ color: 'var(--text)' }}
@@ -363,7 +347,7 @@ export default function AiChat() {
         style={{ background: 'var(--a1)', color: 'var(--btnt)', border: 'none', cursor: 'pointer' }}
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.93 }}
-        title="Ask Yog's AI"
+        title="Quick answers about Yog" aria-label="Open quick answers about Yog"
       >
         {!open && (
           <motion.div

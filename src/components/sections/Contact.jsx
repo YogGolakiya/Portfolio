@@ -1,163 +1,93 @@
-import { useState, useRef } from 'react'
-import emailjs from '@emailjs/browser'
-import { Mail, Phone, MapPin, Github, Linkedin, Send, CheckCircle } from 'lucide-react'
-import SectionHeader from '../ui/SectionHeader'
+import { useState } from 'react'
+import { ArrowUpRight, Check, Copy, Github, Linkedin, Phone } from 'lucide-react'
 import { PERSONAL } from '../../data/portfolio'
 
 export default function Contact() {
-  const formRef = useRef(null)
-  const [sent,    setSent]    = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [form,    setForm]    = useState({ name:'', email:'', subject:'', message:'' })
+  const [copied, setCopied] = useState(false)
+  const [form, setForm] = useState({ name: '', message: '' })
 
-  const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }))
-
-  const handleSubmit = async e => {
-    e.preventDefault()
-    if (!form.name || !form.email) return
-
-    setLoading(true)
+  const copy = async () => {
     try {
-      // Replace with your real EmailJS credentials
-      await emailjs.send(
-        'YOUR_SERVICE_ID',
-        'YOUR_TEMPLATE_ID',
-        { from_name: form.name, from_email: form.email, subject: form.subject, message: form.message },
-        'YOUR_PUBLIC_KEY'
-      )
-      setSent(true)
-      setForm({ name:'', email:'', subject:'', message:'' })
-      setTimeout(() => setSent(false), 4000)
-    } catch {
-      // Fallback: open mailto
-      const body = `Name: ${form.name}\nEmail: ${form.email}\n\n${form.message}`
-      window.open(`mailto:${PERSONAL.email}?subject=${encodeURIComponent(form.subject || 'Portfolio Contact')}&body=${encodeURIComponent(body)}`)
-      setSent(true)
-      setTimeout(() => setSent(false), 4000)
-    } finally {
-      setLoading(false)
-    }
+      await navigator.clipboard.writeText(PERSONAL.email)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { /* clipboard blocked — the mailto link still works */ }
   }
 
-  const inputCls = `
-    w-full rounded-[7px] border px-4 py-3 text-[13px] font-sans outline-none
-    transition-all focus:border-[var(--a1)]
-    bg-[rgba(255,255,255,0.07)] text-[var(--text)] placeholder:text-[var(--muted)]
-    border-[rgba(255,255,255,0.12)]
-  `
+  const compose = e => {
+    e.preventDefault()
+    const subject = form.name ? `Hello from ${form.name}` : 'Hello from your portfolio'
+    window.location.href = `mailto:${PERSONAL.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(form.message)}`
+  }
+
+  const field = 'w-full rounded-[var(--radius-s)] border border-[var(--line-2)] bg-[var(--bg)] px-4 py-3 text-[15px] text-[var(--text)] placeholder:text-[var(--text-3)] focus:border-[var(--cyan)] focus:outline-none'
 
   return (
-    <section id="contact" className="py-[clamp(70px,10vh,120px)] px-[clamp(20px,5vw,64px)] max-w-[1160px] mx-auto">
-      <div
-        className="rounded-[20px] overflow-hidden relative"
-        style={{ background:'linear-gradient(160deg,var(--btn),color-mix(in srgb,var(--btn) 80%,var(--bg3)))' }}
-      >
-        {/* Glow blobs */}
-        <div className="absolute top-[-30%] right-[-10%] w-[500px] h-[500px] rounded-full pointer-events-none"
-          style={{ background:'radial-gradient(circle,var(--a2t),transparent 70%)' }} />
-        <div className="absolute bottom-[-25%] left-[-10%] w-[400px] h-[400px] rounded-full pointer-events-none"
-          style={{ background:'radial-gradient(circle,var(--a1t),transparent 70%)' }} />
+    <section id="contact" aria-labelledby="contact-title" className="section relative overflow-hidden">
+      <div className="lab-grid absolute inset-0" aria-hidden="true" />
+      <div className="wrap relative grid gap-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <div data-reveal>
+          <p className="eyebrow mb-4"><b>07</b> / contact</p>
+          <h2 id="contact-title" className="font-display text-[clamp(40px,6vw,88px)] font-semibold leading-[0.98] tracking-[-0.04em]">
+            Let's build something<br /><span className="text-[var(--cyan)]">that ships.</span>
+          </h2>
+          <p className="mt-6 max-w-[34rem] text-[17px] text-[var(--text-2)]">
+            I'm looking for Software Engineer roles in Dubai, and I'm happy to talk about freelance product work or a collaboration that fits.
+          </p>
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 p-[clamp(32px,5vw,72px)]">
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <a href={`mailto:${PERSONAL.email}`} className="font-display text-[clamp(20px,2.4vw,30px)] font-medium underline decoration-[var(--line-2)] decoration-1 underline-offset-[10px] hover:text-[var(--cyan)] hover:decoration-[var(--cyan)]">
+              {PERSONAL.email}
+            </a>
+            <button type="button" onClick={copy} className="btn h-9 px-3 text-[12px]" aria-label="Copy email address">
+              {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
 
-          {/* Left */}
-          <div className="reveal-left">
-            {/* Available */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-[20px] border mb-6"
-              style={{ background:'rgba(92,122,94,.15)', borderColor:'rgba(92,122,94,.3)' }}>
-              <span className="w-[7px] h-[7px] rounded-full animate-pulse" style={{ background:'var(--a2)' }} />
-              <span className="text-[13px] font-medium" style={{ color:'var(--a2)' }}>Available for new work</span>
-            </div>
-
-            <SectionHeader
-              num="05 — CONTACT"
-              title="Let's build"
-              italic="something"
-              sub="Freelance projects, Dubai roles, remote collabs — all welcome."
-              colorLine="a2"
-            />
-
-            <div className="space-y-3 mt-2">
-              {[
-                { Icon:Mail,    label:'EMAIL',           value:PERSONAL.email,   href:`mailto:${PERSONAL.email}`, color:'a1' },
-                { Icon:Phone,   label:'PHONE / WHATSAPP', value:PERSONAL.phone,  href:`tel:${PERSONAL.phone}`,   color:'a2' },
-                { Icon:MapPin,  label:'LOCATION',        value:'Dubai, UAE',     href:'#',                       color:'a4' },
-                { Icon:Github,  label:'GITHUB',          value:'github.com/YogGolakiya', href:PERSONAL.github,  color:'a3' },
-                { Icon:Linkedin,label:'LINKEDIN',        value:'linkedin.com/in/yog-golakiya', href:PERSONAL.linkedin, color:'a3' },
-              ].map(({ Icon, label, value, href, color }) => (
+          <ul className="mt-10 grid gap-3 sm:grid-cols-3">
+            {[
+              { href: PERSONAL.github, Icon: Github, label: 'GitHub', value: 'YogGolakiya' },
+              { href: PERSONAL.linkedin, Icon: Linkedin, label: 'LinkedIn', value: 'yog-golakiya' },
+              { href: `tel:${PERSONAL.phone.replace(/\s/g, '')}`, Icon: Phone, label: 'Phone', value: PERSONAL.phone },
+            ].map(({ href, Icon, label, value }) => (
+              <li key={label}>
                 <a
-                  key={label}
                   href={href}
                   target={href.startsWith('http') ? '_blank' : undefined}
                   rel="noreferrer"
-                  className="flex items-center gap-3 px-4 py-3 rounded-[10px] border transition-all hover:translate-x-1"
-                  style={{ background:'rgba(255,255,255,0.05)', borderColor:'rgba(255,255,255,0.1)' }}
+                  className="group flex h-full items-center gap-3 rounded-[var(--radius-m)] border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--cyan)]"
                 >
-                  <div
-                    className="w-9 h-9 rounded-[8px] flex items-center justify-center flex-shrink-0"
-                    style={{ background:`var(--${color}t)` }}
-                  >
-                    <Icon size={16} style={{ color:`var(--${color})` }} />
-                  </div>
-                  <div>
-                    <p className="font-mono text-[9px] tracking-[.2em] mb-0.5" style={{ color:'rgba(245,240,232,.35)' }}>{label}</p>
-                    <p className="text-[13px]" style={{ color:'rgba(245,240,232,.8)' }}>{value}</p>
-                  </div>
+                  <Icon size={18} className="text-[var(--text-2)] group-hover:text-[var(--cyan)]" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-3)]">{label}</span>
+                    <span className="block truncate text-[14.5px]">{value}</span>
+                  </span>
+                  {href.startsWith('http') && <ArrowUpRight size={14} className="ml-auto text-[var(--text-3)]" aria-hidden="true" />}
                 </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Right — form */}
-          <div className="reveal-right">
-            <div
-              className="rounded-[12px] p-7 border"
-              style={{ background:'rgba(255,255,255,0.06)', borderColor:'rgba(255,255,255,0.12)' }}
-            >
-              <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="font-mono text-[10px] tracking-[.2em] block mb-1.5" style={{ color:'rgba(245,240,232,.4)' }}>YOUR NAME</label>
-                    <input name="name" value={form.name} onChange={handleChange} required
-                      placeholder="John Doe" className={inputCls} />
-                  </div>
-                  <div>
-                    <label className="font-mono text-[10px] tracking-[.2em] block mb-1.5" style={{ color:'rgba(245,240,232,.4)' }}>EMAIL</label>
-                    <input name="email" type="email" value={form.email} onChange={handleChange} required
-                      placeholder="john@email.com" className={inputCls} />
-                  </div>
-                </div>
-                <div>
-                  <label className="font-mono text-[10px] tracking-[.2em] block mb-1.5" style={{ color:'rgba(245,240,232,.4)' }}>SUBJECT</label>
-                  <input name="subject" value={form.subject} onChange={handleChange}
-                    placeholder="Project inquiry / Job opportunity..." className={inputCls} />
-                </div>
-                <div>
-                  <label className="font-mono text-[10px] tracking-[.2em] block mb-1.5" style={{ color:'rgba(245,240,232,.4)' }}>MESSAGE</label>
-                  <textarea name="message" value={form.message} onChange={handleChange}
-                    placeholder="Tell me about your project or opportunity..."
-                    rows={5} className={`${inputCls} resize-y`} />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3.5 rounded-[8px] font-mono text-[12px] tracking-[.18em] font-medium text-white flex items-center justify-center gap-2 transition-all hover:opacity-90 hover:-translate-y-px disabled:opacity-60"
-                  style={{ background:'linear-gradient(135deg,var(--a2),var(--a3))' }}
-                >
-                  {sent ? (
-                    <><CheckCircle size={15} /> SENT — I'LL RESPOND SOON</>
-                  ) : loading ? (
-                    'SENDING...'
-                  ) : (
-                    <><Send size={15} /> SEND MESSAGE</>
-                  )}
-                </button>
-              </form>
-            </div>
-          </div>
-
+              </li>
+            ))}
+          </ul>
         </div>
+
+        <form onSubmit={compose} data-reveal className="self-end rounded-[var(--radius-l)] border border-[var(--line)] bg-[var(--surface)] p-7" aria-labelledby="compose-title">
+          <p id="compose-title" className="font-display text-[20px] font-semibold">Quick note</p>
+          <p className="mt-1 text-[13.5px] text-[var(--text-3)]">Opens your email app with the message ready to send.</p>
+          <label className="mt-6 block">
+            <span className="mb-1.5 block font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--text-2)]">Your name</span>
+            <input className={field} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} autoComplete="name" />
+          </label>
+          <label className="mt-4 block">
+            <span className="mb-1.5 block font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--text-2)]">Message</span>
+            <textarea
+              className={`${field} min-h-[140px] resize-y`}
+              value={form.message}
+              onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
+              required
+            />
+          </label>
+          <button type="submit" className="btn btn-primary mt-5 w-full justify-center">Write email <ArrowUpRight size={15} aria-hidden="true" /></button>
+        </form>
       </div>
     </section>
   )

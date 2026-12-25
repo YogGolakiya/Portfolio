@@ -1,72 +1,62 @@
-import { useState, useEffect } from 'react'
-import Loader     from './components/sections/Loader'
-import Navbar     from './components/sections/Navbar'
-import Hero       from './components/sections/Hero'
-import Profile    from './components/sections/Profile'
-import About      from './components/sections/About'
-import Skills     from './components/sections/Skills'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { gsap, ScrollTrigger, useGSAP } from './lib/gsap'
+import { useMotionMode } from './hooks/useMotionMode'
+import Nav from './components/layout/Nav'
+import Intro, { introAlreadySeen } from './components/layout/Intro'
+import HeroStage from './components/hero/HeroStage'
+import Proof from './components/sections/Proof'
+import About from './components/sections/About'
+import Work from './components/sections/Work'
+import Capabilities from './components/sections/Capabilities'
 import Experience from './components/sections/Experience'
-import Projects   from './components/sections/Projects'
-import Apps       from './components/sections/Apps'
-import Contact    from './components/sections/Contact'
-import Footer     from './components/sections/Footer'
-import Scene3D    from './three/Scene3D'
-import { useTheme }  from './hooks/useTheme'
-import { useReveal } from './hooks/useReveal'
-import AiChat        from './components/ui/AiChat'
+import Education from './components/sections/Education'
+import Contact from './components/sections/Contact'
+import Footer from './components/sections/Footer'
+const AiChat = lazy(() => import('./components/ui/AiChat'))
 
 export default function App() {
-  const [ready, setReady] = useState(false)
-  const { theme, setTheme, palette } = useTheme()
+  const { mode, reduced } = useMotionMode()
+  const [introDone, setIntroDone] = useState(() => reduced || introAlreadySeen())
+  const main = useRef(null)
 
-  // Activate scroll-reveal watchers after portfolio mounts
-  useReveal('visible', 0.1, ready)
+  // Section reveals — content is only hidden by JS, so it stays readable if scripts fail
+  useGSAP(() => {
+    if (reduced) return
+    const els = gsap.utils.toArray('[data-reveal]')
+    gsap.set(els, { autoAlpha: 0, y: 28 })
+    ScrollTrigger.batch(els, {
+      start: 'top 88%',
+      once: true,
+      onEnter: batch => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08, ease: 'power3.out', overwrite: true }),
+    })
+  }, { scope: main, dependencies: [reduced] })
+
+  // Web fonts change layout height — re-measure triggers once they land
+  useEffect(() => {
+    document.fonts?.ready.then(() => ScrollTrigger.refresh())
+  }, [])
 
   return (
     <>
-      <Loader onDone={() => setReady(true)} />
+      <a href="#main" className="sr-only z-[60] rounded-md bg-[var(--cyan)] px-4 py-2 font-mono text-[13px] text-[#04121a] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        Skip to content
+      </a>
+      <Nav ready={introDone} />
+      {!introDone && <Intro onDone={() => setIntroDone(true)} />}
 
-      {ready && (
-        <div style={{ opacity: ready ? 1 : 0, transition: 'opacity .9s ease' }}>
-          {/* 3D canvas — fixed, behind everything */}
-          <Scene3D palette={palette} />
+      <main id="main" ref={main}>
+        <HeroStage key={mode} mode={mode} ready={introDone} />
+        <Proof />
+        <About />
+        <Work />
+        <Capabilities />
+        <Experience />
+        <Education />
+        <Contact />
+      </main>
 
-          {/* Sticky nav */}
-          <Navbar theme={theme} setTheme={setTheme} />
-
-          {/* Main content */}
-          <main className="relative z-[1]">
-            <Hero />
-
-            {/* Profile — photo + identity */}
-            <Profile />
-
-            {/* Alternating bg sections */}
-            <div style={{ background:'var(--bg)' }}>
-              <About />
-            </div>
-
-            <Skills />
-
-            <div style={{ background:'var(--bg)' }}>
-              <Experience />
-            </div>
-
-            <Projects />
-
-            <div style={{ background:'var(--bg)' }}>
-              <Apps />
-            </div>
-
-            <Contact />
-          </main>
-
-          <Footer />
-
-          {/* AI recruiter assistant — fixed bottom-right */}
-          <AiChat />
-        </div>
-      )}
+      <Footer />
+      <Suspense fallback={null}><AiChat /></Suspense>
     </>
   )
 }

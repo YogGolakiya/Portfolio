@@ -1,75 +1,143 @@
-@import "./styles/themes.css";
+@import "./styles/tokens.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* { margin: 0; padding: 0; box-sizing: border-box; }
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; margin: 0; }
+  p { margin: 0; }
+  ::selection { background: var(--cyan); color: var(--bg); }
 
-html { scroll-behavior: smooth; }
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'DM Sans', system-ui, sans-serif;
-  overflow-x: hidden;
-  transition: background 0.5s ease, color 0.5s ease;
+  :focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
 }
 
-::selection { background: var(--a1t); }
+@layer components {
+  .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: var(--gutter); }
+  .section { padding-block: var(--section); }
 
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .eyebrow b { color: var(--cyan); font-weight: 500; }
 
-/* Global transition for theme switching */
-*, *::before, *::after {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-duration: 0.45s;
-  transition-timing-function: ease;
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.55rem;
+    height: 46px; padding-inline: 1.15rem;
+    border-radius: var(--radius-s);
+    font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em;
+    border: 1px solid var(--line-2);
+    color: var(--text);
+    transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+  }
+  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn-primary { background: var(--cyan); border-color: var(--cyan); color: #04121a; font-weight: 500; }
+  .btn-primary:hover { background: #7aebff; border-color: #7aebff; color: #04121a; }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    padding: 3px 9px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    font-family: var(--font-mono); font-size: 11.5px;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .link-ext {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--text);
+    border-bottom: 1px solid var(--line-2);
+    padding-bottom: 2px;
+    transition: color var(--dur-fast), border-color var(--dur-fast);
+  }
+  .link-ext:hover { color: var(--cyan); border-color: var(--cyan); }
+
+  /* Faint engineering grid used behind the hero stage */
+  .lab-grid {
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 70% 60% at 65% 45%, #000 20%, transparent 75%);
+  }
 }
 
-/* Override transition for animations that shouldn't be slowed */
-.no-theme-transition,
-.no-theme-transition * {
-  transition-property: none !important;
-}
+@keyframes blink { 50% { opacity: 0; } }
 
-/* Reveal animation */
-.reveal-up {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.75s ease, transform 0.75s ease !important;
+/* 3D node labels (DOM overlays rendered by drei <Html>) */
+.node-label {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  white-space: nowrap; transition: opacity 120ms linear; user-select: none;
 }
-.reveal-up.visible {
-  opacity: 1;
-  transform: translateY(0);
+.node-label__name {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text); padding: 2px 7px; border: 1px solid var(--line-2); border-radius: 4px;
+  background: rgba(10, 11, 13, 0.85);
 }
+.node-label[data-focus='true'] .node-label__name { border-color: var(--orange); color: var(--orange); }
+.node-label__tech { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); }
 
-.reveal-left {
-  opacity: 0;
-  transform: translateX(-28px);
-  transition: opacity 0.75s ease, transform 0.75s ease !important;
+/* ─── YOG. slice wordmark ─────────────────────────────────────────── */
+.wm {
+  display: inline-flex; align-items: baseline;
+  font-family: var(--font-display); font-weight: 700;
+  letter-spacing: -0.045em; line-height: 1; color: var(--text);
+  user-select: none;
 }
-.reveal-left.visible {
-  opacity: 1;
-  transform: translateX(0);
+.wm-l { display: inline-block; will-change: transform; }
+.wm-dot {
+  width: 0.2em; height: 0.2em; margin-left: 0.07em;
+  background: var(--cyan); border-radius: 1px;
 }
-
-.reveal-right {
-  opacity: 0;
-  transform: translateX(28px);
-  transition: opacity 0.75s ease, transform 0.75s ease !important;
+.wm-anim .wm-l {
+  animation: wm-in calc(0.62s / var(--wm-speed, 1)) cubic-bezier(.2,.9,.25,1.15) both;
+  animation-delay: calc(var(--i) * 0.09s / var(--wm-speed, 1));
 }
-.reveal-right.visible {
-  opacity: 1;
-  transform: translateX(0);
+.wm-anim .wm-dot {
+  animation-name: wm-drop;
+  animation-timing-function: cubic-bezier(.3,1.6,.5,1);
+  animation-delay: calc(0.36s / var(--wm-speed, 1));
 }
-
-/* Three.js canvas */
-#three-canvas {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  z-index: 0;
-  pointer-events: none;
+.wm .wm-l:nth-child(1) { --dx: -0.55em; --sk: 14deg; }
+.wm .wm-l:nth-child(2) { --dy: 0.6em;  --sk: 0deg; }
+.wm .wm-l:nth-child(3) { --dx: 0.55em; --sk: -14deg; }
+@keyframes wm-in {
+  0%   { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)) skewX(var(--sk, 0)); }
+  40%  { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes wm-drop {
+  0%   { opacity: 0; transform: translateY(-1.1em) scale(0.4); }
+  50%  { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+/* hover nudge: dot pulses */
+a:hover > .wm .wm-dot, a:focus-visible > .wm .wm-dot { background: var(--orange); transition: background .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .wm-anim .wm-l { animation: none !important; }
 }
