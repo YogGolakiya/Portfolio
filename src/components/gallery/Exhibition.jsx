@@ -184,7 +184,7 @@ export default function Exhibition({ onUnavailable, onList }) {
           </nav>
           <span className="ml-auto flex gap-6">
             <button type="button" onClick={onList} className="link-ext">View as list</button>
-            <Link to="/#services" className="link-ext">Skip the gallery</Link>
+            <Link to="/#expertise" className="link-ext">Skip the gallery</Link>
           </span>
         </div>
       </div>

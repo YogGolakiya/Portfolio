@@ -45,7 +45,7 @@ export default function ProjectPage({ project: p }) {
           <p className="max-w-[40rem] text-lead">{p.summary}</p>
           {p.live
             ? <a href={p.live} target="_blank" rel="noreferrer" className="btn btn-primary">Open live demo <ArrowUpRight size={18} aria-hidden="true" /></a>
-            : <Link to="/#contact" className="btn btn-primary">Ask for a walkthrough <ArrowRight size={18} className="btn-arrow" aria-hidden="true" /></Link>}
+            : <Link to="/#contact" className="btn btn-primary">Ask about this project <ArrowRight size={18} className="btn-arrow" aria-hidden="true" /></Link>}
         </div>
       </header>
 
@@ -66,7 +66,7 @@ export default function ProjectPage({ project: p }) {
         <dl className="divide-y divide-[var(--line)] self-start border-y border-[var(--line)] lg:col-span-5" data-reveal>
           <div className="py-5"><dt className="text-small text-[var(--text-3)]">My part</dt><dd className="mt-1">{p.role}</dd></div>
           <div className="py-5"><dt className="text-small text-[var(--text-3)]">Built with</dt><dd className="mt-1">{p.stack.join(', ')}</dd></div>
-          <div className="py-5"><dt className="text-small text-[var(--text-3)]">Code</dt><dd className="mt-1">{p.code ? <a className="link-ext" href={p.code} target="_blank" rel="noreferrer">View on GitHub</a> : 'Private. I can walk you through it on a call.'}</dd></div>
+          <div className="py-5"><dt className="text-small text-[var(--text-3)]">Code</dt><dd className="mt-1">{p.code ? <a className="link-ext" href={p.code} target="_blank" rel="noreferrer">View on GitHub</a> : 'Private'}</dd></div>
         </dl>
       </div>
 

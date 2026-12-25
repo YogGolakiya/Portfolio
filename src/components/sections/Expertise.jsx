@@ -1,15 +1,15 @@
 import SectionHead from '../ui/SectionHead'
 import { Link } from '../../lib/router'
-import { PROCESS, SERVICES } from '../../data/portfolio'
+import { EXPERTISE, PROCESS } from '../../data/portfolio'
 
-export default function Services() {
+export default function Expertise() {
   return (
-    <section id="services" aria-labelledby="services-title" className="section">
+    <section id="expertise" aria-labelledby="expertise-title" className="section">
       <div className="wrap">
-        <SectionHead id="services-title" title="What I can build for you" lede="One person from the first conversation to launch, so nothing gets lost between design and code." />
+        <SectionHead id="expertise-title" title="What I build" lede="I work across design, code and launch, so nothing gets lost between them." />
 
         <ul className="border-t border-[var(--line-2)]">
-          {SERVICES.map(s => (
+          {EXPERTISE.map(s => (
             <li key={s.title} data-reveal className="service">
               <h3 className="text-title font-semibold">{s.title}</h3>
               <div>
@@ -23,7 +23,7 @@ export default function Services() {
           ))}
         </ul>
 
-        <h3 className="mt-20 text-title font-semibold" data-reveal>How a project runs</h3>
+        <h3 className="mt-20 text-title font-semibold" data-reveal>How I work</h3>
         <ol className="steps mt-9" data-reveal>
           {PROCESS.map((p, i) => (
             <li key={p.title}>

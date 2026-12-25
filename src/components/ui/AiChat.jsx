@@ -3,7 +3,7 @@ import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { X, Send, Gamepad2, MessageSquare } from 'lucide-react'
 import MiniGame from './MiniGame'
 import { Face } from '../brand/Logo'
-import { EDUCATION, EXPERIENCE, PERSONAL, PROJECTS, SERVICES, SKILLS } from '../../data/portfolio'
+import { EDUCATION, EXPERIENCE, EXPERTISE, PERSONAL, PROJECTS, SKILLS } from '../../data/portfolio'
 
 // ─── Quick-answer engine — keyword matching over src/data/portfolio.js, no API key needed ──
 
@@ -18,21 +18,21 @@ const about = id => { const p = PROJECTS.find(x => x.id === id); return `${p.tit
 
 const RESPONSES = [
   { when: t => word(t, 'hi', 'hello', 'hey', 'good morning', 'good evening'),
-    say: "Hi! Ask about Yog's projects, services, experience, or how to start a project." },
+    say: "Hi! Ask about Yog's projects, expertise, experience, or how to get in touch." },
   { when: t => has(t, 'bridgedesk', 'bridge desk'), say: about('bridgedesk') },
   { when: t => has(t, 'menuverse', 'restaurant'), say: about('menuverse') },
   { when: t => has(t, 'kgb', 'pravasi', 'bank'), say: about('kgb-pravasi-companion') },
   { when: t => has(t, 'cost', 'price', 'pricing', 'budget', 'quote', 'salary', 'compensation') || word(t, 'pay', 'rate', 'rates'),
-    say: `That depends on the scope, so it is best discussed directly. ${CONTACT}` },
-  { when: t => has(t, 'available', 'availability', 'hire', 'hiring', 'freelanc', 'job', 'opportunit', 'start a project'),
-    say: `Yog is ${PERSONAL.availability.toLowerCase()}, in Dubai or remote. ${CONTACT}` },
-  { when: t => has(t, 'service', 'offer', 'help with', 'build for'),
-    say: SERVICES.map(s => `${s.title}: ${s.text}`).join(' ') },
+    say: `Yog is not taking on freelance projects, so there are no prices here. For anything else: ${CONTACT}` },
+  { when: t => has(t, 'available', 'availability', 'hire', 'hiring', 'freelanc', 'job', 'opportunit', 'start a project', 'contract', 'work with', 'work for', 'build me', 'build my', 'make me', 'make my'),
+    say: `Yog is ${PERSONAL.availability.replace('Working', 'working')}. For anything else: ${CONTACT}` },
+  { when: t => has(t, 'expertise', 'service', 'offer', 'help with', 'what do you build', 'what does yog build'),
+    say: EXPERTISE.map(s => `${s.title}: ${s.text}`).join(' ') },
   { when: t => word(t, 'ai') || has(t, 'llm', 'gemini', 'gpt', 'claude', 'automation'),
     say: 'BridgeDesk is a multilingual support assistant with safe hand-off to a person. MenuVerse uses OpenAI and Gemini to help restaurants write menus and flag allergens. Yog has also built a support-ticket classifier and a link-safety scanner.' },
   { when: t => has(t, 'result', 'impact', 'metric', 'performance', 'lighthouse', 'speed'),
-    say: 'From the CV: in freelance work, Lighthouse went from 62 to 94 and deployment time fell by 60%. At Goyani Technologies, mobile load time went from 4.2s to 1.9s and test coverage from 45% to 82%.' },
-  { when: t => has(t, 'experience', 'years', 'background', 'career', 'goyani', 'company', 'role'),
+    say: 'From the CV: in self-employed work, Lighthouse went from 62 to 94 and deployment time fell by 60%. During the internship at Goyani Technologies, mobile load time went from 4.2s to 1.9s and test coverage from 45% to 82%.' },
+  { when: t => has(t, 'experience', 'years', 'background', 'career', 'goyani', 'company', 'role', 'worked', 'intern', 'danube'),
     say: `Yog has built for the web since May 2023. ${roles}.` },
   { when: t => has(t, 'project', 'built', 'portfolio', 'work', 'app'),
     say: `The main projects are ${featured}. Each has its own page under Work, and client websites are under Other work.` },
@@ -40,13 +40,13 @@ const RESPONSES = [
     say: SKILLS.map(s => `${s.group}: ${s.items.join(', ')}.`).join(' ') },
   { when: t => has(t, 'education', 'degree', 'university', 'uowd', 'bca', 'study', 'master'),
     say: EDUCATION.map(e => `${e.degree}, ${e.school} (${e.period}).`).join(' ') },
-  { when: t => has(t, 'location', 'based', 'where', 'dubai', 'uae', 'remote'), say: `Yog is based in ${PERSONAL.location} and works remotely too.` },
+  { when: t => has(t, 'location', 'based', 'where', 'dubai', 'uae', 'remote'), say: `Yog is based in ${PERSONAL.location}.` },
   { when: t => has(t, 'contact', 'email', 'phone', 'reach', 'linkedin', 'github'), say: CONTACT },
   { when: t => has(t, 'cv', 'resume', 'download', 'pdf'), say: 'You can download the resume from the About section or the footer.' },
   { when: t => has(t, 'thank', 'great', 'awesome', 'helpful'), say: `Glad that helped. ${CONTACT}` },
 ]
 
-const FALLBACK = "I can answer questions about Yog's projects, services, experience, skills or contact details. Try one of those."
+const FALLBACK = "I can answer questions about Yog's projects, expertise, experience, skills or contact details. Try one of those."
 
 function getResponse(text) {
   const t = text.toLowerCase()
@@ -61,13 +61,13 @@ const thinkDelay = () => Promise.resolve()
 
 const GREETING = {
   role: 'assistant',
-  content: "Quick, prewritten answers about Yog's work. Ask about projects, services, experience, or how to start.",
+  content: "Quick, prewritten answers about Yog's work. Ask about projects, expertise, experience, or how to get in touch.",
 }
 
 const CHIPS = [
   { label: 'Projects',     q: 'What are the main projects?' },
-  { label: 'Services',     q: 'What services do you offer?' },
-  { label: 'Availability', q: 'Is Yog available for freelance work?' },
+  { label: 'Expertise',    q: 'What does Yog build?' },
+  { label: 'Experience',   q: 'Where has Yog worked so far?' },
   { label: 'Skills',       q: 'What is the tech stack?' },
 ]
 

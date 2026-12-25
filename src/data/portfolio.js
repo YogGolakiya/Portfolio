@@ -1,6 +1,7 @@
 // Single source of truth for site content. The page, the quick-answer widget and api/chat.js all read from here.
-// Facts, dates and metrics follow Yog's CV (Nov 2026) and the project repositories. Keep numbers attached to
-// the role or project they belong to, and never add a figure without a source.
+// Facts and metrics follow Yog's CV (Nov 2026) and the project repositories. Where they differ, Yog's LinkedIn draft
+// (Dec 2026) wins: Goyani was an internship and self-employment ended in April 2026. The site must not offer freelance work.
+// Keep numbers attached to the role or project they belong to, and never add a figure without a source.
 
 // The job in progress. It leads the timeline and the chat answers. Add `place` and `stack` once confirmed.
 export const CURRENT_ROLE = { role: 'Full-Stack Web Developer', org: 'Danube Group', period: 'Dec 2026 – Present', points: ['Web design and web development', 'Analysis and configuration', 'Product handling'], stack: [] }
@@ -15,15 +16,15 @@ export const PERSONAL = {
   linkedin:     'https://www.linkedin.com/in/yog-golakiya-456b26238',
   site:         'https://yog-golakiya.vercel.app',
   cv:           '/Yog-Golakiya-CV.pdf',
-  availability: 'Open to freelance projects',
+  availability: 'Working at Danube Group and not taking on freelance projects',
   headline:     ['Building digital', 'experiences with', 'intelligence.'],
-  pitch:        "I'm Yog, a Dubai-based full-stack developer building modern web applications, AI-powered products, and digital experiences for businesses.",
+  pitch:        "I'm Yog, a Dubai-based full-stack developer building modern web applications, AI-powered products, and digital experiences.",
 }
 
 // Every figure carries its source so numbers never blur together.
 export const PROOF = [
   { value: '3+',   label: 'years building for the web', source: 'Since May 2023' },
-  { value: '6+',   label: 'production web apps',        source: 'Freelance, 2024 to 2026' },
+  { value: '6+',   label: 'production web apps',        source: 'Self-employed, 2024 to 2026' },
   { value: '20K+', label: 'monthly users',              source: 'Across those 6+ apps' },
   { value: '25+',  label: 'business websites',          source: 'Remote contract, 2026' },
 ]
@@ -92,7 +93,7 @@ export const PROJECTS = [
       { title: 'Review', text: 'The owner sees revenue, top dishes and busy hours in the dashboard.' },
     ],
     highlights: ['Guests order and track from a table QR code', 'Kitchen, tables, menu and analytics share one system', 'AI drafts descriptions and flags allergens'],
-    note:    'MenuVerse has no public demo yet. The screens use sample restaurant data. I can walk you through it on a call.',
+    note:    'MenuVerse has no public demo yet. The screens use sample restaurant data.',
     slides:  [
       { title: 'Ordering by phone', shots: [{ src: 'menuverse-guest', w: 1600, h: 1000, alt: 'Three MenuVerse guest screens: the menu, a dish, and an order being prepared' }] },
       { title: 'Kitchen display', shots: [{ src: 'menuverse-kitchen', w: 1600, h: 1000, alt: 'MenuVerse kitchen display with orders grouped into new, preparing and ready' }] },
@@ -164,20 +165,20 @@ export const PROJECTS = [
   },
 ]
 
-// ─── Services: each one points at work that backs it up ───────────────────
-export const SERVICES = [
-  { title: 'Full-stack web applications', text: 'Customer portals, booking flows and internal tools, from the first screen to the database.', proof: 'Freelance work since 2024', to: '/#experience', image: 'ad-managment' },
+// ─── Expertise: each area points at work that backs it up ─────────────────
+export const EXPERTISE = [
+  { title: 'Full-stack web applications', text: 'Customer portals, booking flows and internal tools, from the first screen to the database.', proof: 'Self-employed work, 2024 to 2026', to: '/#experience', image: 'ad-managment' },
   { title: 'SaaS products and dashboards', text: 'Accounts, roles, live data and reporting, designed and built as one product.', proof: 'MenuVerse AI', to: '/projects/menuverse', image: 'menuverse-kitchen-800' },
-  { title: 'AI assistants and automation', text: 'Assistants that answer from your own content, and hand over to your team when they should.', proof: 'BridgeDesk', to: '/projects/bridgedesk', image: 'bridgedesk-chat-800' },
+  { title: 'AI assistants and automation', text: 'Assistants that answer from approved content, and hand over to a person when they should.', proof: 'BridgeDesk', to: '/projects/bridgedesk', image: 'bridgedesk-chat-800' },
   { title: 'E-commerce platforms', text: 'Product catalogues, checkout and payment integration with Stripe or Razorpay.', proof: 'E-commerce platform', to: '/#other-work', image: 'shopping' },
   { title: 'Custom business websites', text: 'Fast, mobile-first sites with enquiry forms, hosting, domain setup and launch.', proof: 'Dr. Wall Care and Krishna Motors', to: '/#other-work', image: 'krishna' },
 ]
 
 export const PROCESS = [
-  { title: 'Understand', text: 'We agree on the goal, the users and what the first version must do.' },
-  { title: 'Design and build', text: 'You review working screens as they are ready, not only at the end.' },
-  { title: 'Test and launch', text: 'I check phones, speed and forms, then set up hosting and your domain.' },
-  { title: 'Hand over', text: 'You get the code, the accounts and support after launch.' },
+  { title: 'Understand', text: 'I start with the goal, the users and what the first version must do.' },
+  { title: 'Design and build', text: 'I share working screens as they are ready, not only at the end.' },
+  { title: 'Test and launch', text: 'I check phones, speed and forms, then set up hosting and the domain.' },
+  { title: 'Hand over', text: 'I leave clear code, working accounts and notes for whoever runs it next.' },
 ]
 
 // ─── Other work ───────────────────────────────────────────────────────────
@@ -237,7 +238,7 @@ const PAST_ROLES = [
     role:    'Freelance Full Stack Developer',
     org:     'Self-employed',
     place:   'Surat, India',
-    period:  'May 2024 – Jun 2026',
+    period:  'May 2024 – Apr 2026',
     points: [
       'Designed and delivered 6+ production web apps for e-commerce, automotive, and construction clients, serving 20K+ monthly users.',
       'Raised Lighthouse performance from 62 to 94 and cut Time-to-Interactive by 45%.',
@@ -247,7 +248,7 @@ const PAST_ROLES = [
     stack: ['MERN / MEAN', 'TypeScript', 'REST', 'GitHub Actions', 'Vercel'],
   },
   {
-    role:    'Full Stack Developer',
+    role:    'Full Stack Developer Intern',
     org:     'Goyani Technologies',
     place:   'Surat, India',
     period:  'May 2023 – Apr 2024',

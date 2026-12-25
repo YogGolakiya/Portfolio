@@ -7,7 +7,7 @@ import { PERSONAL } from '../../data/portfolio'
 
 const LINKS = [
   { id: 'work',       label: 'Work' },
-  { id: 'services',   label: 'Services' },
+  { id: 'expertise',  label: 'Expertise' },
   { id: 'experience', label: 'Experience' },
   { id: 'about',      label: 'About' },
 ]
@@ -63,7 +63,7 @@ export default function Nav({ isHome, gallery }) {
           ))}
         </ul>
         <div className="ml-auto mr-2 md:ml-3 md:mr-0"><ThemeSwitch /></div>
-        <Link to="/#contact" className="btn btn-small ml-3 hidden md:inline-flex">Start a project</Link>
+        <Link to="/#contact" className="btn btn-small ml-3 hidden md:inline-flex">Get in touch</Link>
 
         <button
           ref={toggle}
@@ -86,7 +86,7 @@ export default function Nav({ isHome, gallery }) {
             ))}
             <li><a href={PERSONAL.cv} download className="block py-4 text-lead">Resume (PDF)</a></li>
           </ul>
-          <Link to="/#contact" onClick={() => setOpen(false)} className="btn btn-primary mt-5 w-full justify-center">Start a project</Link>
+          <Link to="/#contact" onClick={() => setOpen(false)} className="btn btn-primary mt-5 w-full justify-center">Get in touch</Link>
         </div>
       )}
     </header>

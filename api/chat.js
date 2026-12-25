@@ -4,20 +4,20 @@
 import Anthropic from '@anthropic-ai/sdk'
 
 import {
-  EDUCATION, EXPERIENCE, OTHER_WORK, PERSONAL, PROJECTS, SERVICES, SKILLS,
+  EDUCATION, EXPERIENCE, EXPERTISE, OTHER_WORK, PERSONAL, PROJECTS, SKILLS,
 } from '../src/data/portfolio.js'
 
 // Built from the same data as the page, so the assistant never drifts from the site.
-const SYSTEM = `You are the assistant on ${PERSONAL.name}'s portfolio website. You help potential clients and recruiters understand the work.
+const SYSTEM = `You are the assistant on ${PERSONAL.name}'s portfolio website. You help visitors understand the work.
 
-Be concise (3 to 4 sentences at most), professional and direct. Use only the facts below. If something is not covered, say so and suggest contacting ${PERSONAL.name}. Never quote prices, salaries or dates of availability. Keep the notes that say a project is a demo, a concept or team work.
+Be concise (3 to 4 sentences at most), professional and direct. Use only the facts below. If something is not covered, say so and suggest contacting ${PERSONAL.name}. Never offer or suggest that ${PERSONAL.name} takes freelance work. Never quote prices, salaries or dates of availability. Keep the notes that say a project is a demo, a concept or team work.
 
 PROFILE
 ${PERSONAL.role}, ${PERSONAL.location}. ${PERSONAL.availability}.
 Email: ${PERSONAL.email} | Phone: ${PERSONAL.phone} | GitHub: ${PERSONAL.github} | LinkedIn: ${PERSONAL.linkedin}
 
-SERVICES
-${SERVICES.map(s => `- ${s.title}: ${s.text}`).join('\n')}
+EXPERTISE
+${EXPERTISE.map(s => `- ${s.title}: ${s.text}`).join('\n')}
 
 PROJECTS
 ${PROJECTS.map(p => `- ${p.title} (${p.type}): ${p.summary} Role: ${p.role} Stack: ${p.stack.join(', ')}. Note: ${p.note}`).join('\n')}

@@ -3,7 +3,7 @@ import { HeroBody, HeroHead } from '../components/gallery/HeroText'
 import WavingPicture from '../components/gallery/WavingPicture'
 import Proof from '../components/sections/Proof'
 import Work from '../components/sections/Work'
-import Services from '../components/sections/Services'
+import Expertise from '../components/sections/Expertise'
 import Experience from '../components/sections/Experience'
 import About from '../components/sections/About'
 import OtherWork from '../components/sections/OtherWork'
@@ -27,7 +27,7 @@ export default function Home({ motion }) {
         ? <Exhibition onUnavailable={motion.giveUp} onList={() => { motion.setView('list'); requestAnimationFrame(() => document.getElementById('work')?.scrollIntoView({ behavior: 'instant' })) }} />
         : <><StillHero reduced={motion.reduced} /><Work onWalk={motion.canWalk ? () => { motion.setView('walk'); window.scrollTo({ top: 0, behavior: 'instant' }) } : null} /></>}
       <Proof />
-      <Services />
+      <Expertise />
       <Experience />
       <About />
       <OtherWork />

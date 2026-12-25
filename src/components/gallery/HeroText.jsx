@@ -20,7 +20,7 @@ export function HeroBody({ exploreLabel = 'Explore the gallery' }) {
       <p className="rise max-w-[34em] text-lead text-[var(--text-2)]" style={{ '--i': 4 }}>{PERSONAL.pitch}</p>
       <div className="rise mt-8 flex flex-wrap gap-3" style={{ '--i': 5 }}>
         <Link to="/#work" className="btn btn-primary">{exploreLabel} <ArrowRight size={18} className="btn-arrow" aria-hidden="true" /></Link>
-        <Link to="/#contact" className="btn">Start a project</Link>
+        <Link to="/#contact" className="btn">Get in touch</Link>
       </div>
     </div>
   )

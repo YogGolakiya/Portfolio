@@ -16,7 +16,7 @@ export default function Experience() {
   return (
     <section id="experience" aria-labelledby="exp-title" className="section bg-[var(--bg-2)]">
       <div className="wrap">
-        <SectionHead id="exp-title" title="Experience" lede="Company, freelance and contract work since 2023." />
+        <SectionHead id="exp-title" title="Experience" lede="Company, self-employed and contract work since 2023." />
         <ol ref={list} className="timeline">
           <li className="timeline-line" aria-hidden="true" role="presentation" />
           {EXPERIENCE.map(x => (

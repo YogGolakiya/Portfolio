@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { ArrowRight, Check, Copy, FileText, Github, Linkedin, Phone } from 'lucide-react'
-import { PERSONAL, SERVICES } from '../../data/portfolio'
+import { PERSONAL } from '../../data/portfolio'
 import { canSend, mailtoLink, sendMessage } from '../../lib/sendMessage'
 
-const EMPTY = { name: '', email: '', need: SERVICES[0].title, message: '' }
+const TOPICS = ['A project on this site', 'My experience', 'Something else']
+const EMPTY = { name: '', email: '', need: TOPICS[0], message: '' }
 
 export default function Contact() {
   const [copied, setCopied] = useState(false)
@@ -41,9 +42,9 @@ export default function Contact() {
     <section id="contact" aria-labelledby="contact-title" className="section">
       <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-6" data-reveal>
-          <h2 id="contact-title" className="text-display font-semibold">Let's build something remarkable.</h2>
+          <h2 id="contact-title" className="text-display font-semibold">Get in touch.</h2>
           <p className="mt-6 max-w-[34rem] text-lead text-[var(--text-2)]">
-            A few lines are enough: what it is for, who will use it and when you need it.
+            Questions about a project, my experience or anything on this site are welcome.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -62,7 +63,7 @@ export default function Contact() {
           </ul>
         </div>
 
-        <form onSubmit={submit} data-reveal className="space-y-5 lg:col-span-6" aria-label="Project enquiry">
+        <form onSubmit={submit} data-reveal className="space-y-5 lg:col-span-6" aria-label="Contact form">
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="block"><span className="field-label">Your name</span>
               <input className="field" name="name" autoComplete="name" required value={form.name} onChange={set('name')} />
@@ -71,14 +72,12 @@ export default function Contact() {
               <input className="field" type="email" name="email" autoComplete="email" required value={form.email} onChange={set('email')} />
             </label>
           </div>
-          <label className="block"><span className="field-label">What do you need?</span>
+          <label className="block"><span className="field-label">What is it about?</span>
             <select className="field" name="need" value={form.need} onChange={set('need')}>
-              {SERVICES.map(s => <option key={s.title}>{s.title}</option>)}
-              <option>A role or collaboration</option>
-              <option>Something else</option>
+              {TOPICS.map(t => <option key={t}>{t}</option>)}
             </select>
           </label>
-          <label className="block"><span className="field-label">About the project</span>
+          <label className="block"><span className="field-label">Message</span>
             <textarea className="field min-h-[132px] resize-y" name="message" required value={form.message} onChange={set('message')} />
           </label>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

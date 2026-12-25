@@ -18,7 +18,7 @@ All text, links and project data live in `src/data/portfolio.js`.
 - `CURRENT_ROLE`: `null` hides the current job. Set it to show the job at the top of Experience.
 - `PROJECTS`: featured projects. Each `id` becomes a page at `/projects/<id>`.
 - `OTHER_WORK`: smaller projects and client websites.
-- `SERVICES`, `PROCESS`, `SKILLS`, `EXPERIENCE`, `EDUCATION`: the remaining sections.
+- `EXPERTISE`, `PROCESS`, `SKILLS`, `EXPERIENCE`, `EDUCATION`: the remaining sections.
 
 Images are in `assets/work/` and are served from `/work/`.
 

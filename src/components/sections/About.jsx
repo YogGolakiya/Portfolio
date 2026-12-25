@@ -17,7 +17,7 @@ export default function About() {
               I like owning the whole path: what people need on screen, what the server must guarantee, and how it holds up on a mid-range phone.
             </p>
             <div className="mt-6 max-w-[40rem] space-y-4 text-lead text-[var(--text-2)]">
-              <p>I'm Yog, a full-stack web developer in Dubai. I started in a product team in Surat, then spent two years building for freelance clients in e-commerce, automotive and construction.</p>
+              <p>I'm Yog, a full-stack web developer in Dubai. I started as an intern at Goyani Technologies in Surat, then spent two years self-employed, building for clients in e-commerce, automotive and construction. I now work at Danube Group.</p>
               <p>I'm also studying for a Master of Digital Transformation, which keeps the business reason for a product in view.</p>
             </div>
             <a href={PERSONAL.cv} download className="btn mt-8"><Download size={18} aria-hidden="true" /> Download resume</a>
