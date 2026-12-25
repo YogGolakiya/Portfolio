@@ -41,7 +41,7 @@ export function settle(progress) {
 
 /** How present a stop is, 0 to 1. Drives the labels, so they can never drift from the camera. */
 export const presence = (pos, i) => {
-  const [hold, fade] = i === 0 ? [0.01, 0.12] : [0.06, 0.16] // the hero text leaves before the assistant crosses it
+  const [hold, fade] = i === 0 ? [0.01, 0.12] : [0.012, 0.08] // each text is gone before the assistant or a display crosses it
   return 1 - smoother(clamp((Math.abs(pos - i) - hold) / fade, 0, 1))
 }
 
