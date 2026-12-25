@@ -1,5 +1,4 @@
 import { Download } from 'lucide-react'
-import { Wall } from '../work/Wall'
 import { EDUCATION, PERSONAL, SKILLS } from '../../data/portfolio'
 
 export default function About() {
@@ -8,11 +7,9 @@ export default function About() {
       <div className="wrap">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
           <div className="lg:col-span-5" data-reveal>
-            <Wall>
-              <div className="framed mx-auto w-[min(420px,88%)]">
-                <img src="/work/portrait.webp" alt="Yog Golakiya in Downtown Dubai at night" width="856" height="900" loading="lazy" decoding="async" className="block h-auto w-full" />
-              </div>
-            </Wall>
+            <div className="portrait">
+              <img src="/work/portrait.webp" alt="Yog Golakiya in Downtown Dubai at night" width="856" height="900" loading="lazy" decoding="async" />
+            </div>
           </div>
           <div className="lg:col-span-7" data-reveal>
             <h2 id="about-title" className="text-heading font-semibold">About me</h2>
