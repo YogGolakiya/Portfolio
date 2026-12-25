@@ -1,0 +1,175 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { Face } from '../brand/Logo'
+import ExtLink from '../ui/ExtLink'
+import HeroText from './HeroText'
+import { PROJECTS } from '../../data/portfolio'
+import { FIRST_PROJECT, labelEdge, presence, STEP_VH, STOPS } from '../../gallery/path'
+import { openCase } from '../../lib/displayTransition'
+import { Link } from '../../lib/router'
+import { getTheme, onThemeTransition } from '../../lib/theme'
+
+const top = i => `${i * STEP_VH}svh`
+
+/** The image that sits exactly over a wall display. Invisible until it travels to the case study. */
+function DisplayImage({ project: p }) {
+  if (p.phones) {
+    return <span className="flex h-full justify-between">{p.phones.map(s => <img key={s.src} src={`/work/${s.src}.webp`} alt="" loading="lazy" className="!w-[29.3%]" />)}</span>
+  }
+  return <img src={`/work/${p.cover.src}-1600.webp`} alt="" loading="lazy" />
+}
+
+export default function Exhibition({ onUnavailable, onList }) {
+  const root = useRef(null)
+  const host = useRef(null)
+  const layers = useRef([])
+  const dots = useRef([])
+  const bar = useRef(null)
+  const displays = useRef([])
+  const engine = useRef(null)
+  const [ready, setReady] = useState(false)
+
+  // One place writes everything that follows the camera
+  const onFrame = useCallback(pos => {
+    if (!bar.current) return // leaving the page
+    layers.current.forEach((el, k) => {
+      if (!el) return
+      const i = k === 0 ? 0 : FIRST_PROJECT + k - 1
+      const on = presence(pos, i)
+      el.style.opacity = on
+      el.style.visibility = on > 0.01 ? 'visible' : 'hidden'
+      el.dataset.on = on > 0.6
+      el.firstElementChild.style.transform = `translateX(${(i - pos) * 60}px)`
+    })
+    bar.current.dataset.on = pos > 0.4
+    dots.current.forEach((el, k) => {
+      const i = FIRST_PROJECT + k
+      el.style.setProperty('--fill', Math.max(0, Math.min(1, pos - i + 1)))
+      if (Math.round(pos) === i) el.setAttribute('aria-current', 'step')
+      else el.removeAttribute('aria-current')
+    })
+  }, [])
+
+  const progress = useCallback(() => {
+    const el = root.current
+    const step = (el.offsetHeight - host.current.clientHeight) / (STOPS - 1)
+    return Math.min(STOPS - 1, Math.max(0, window.scrollY - el.offsetTop) / step)
+  }, [])
+
+  useLayoutEffect(() => { onFrame(progress()) }, [onFrame, progress])
+
+  useEffect(() => {
+    let live = true
+    let stop = () => {}
+    import('../../gallery/engine').then(async ({ getEngine }) => {
+      if (!live) return
+      const e = engine.current = getEngine()
+      const returning = e.ready
+      e.mount(host.current, { onFrame, onLost: onUnavailable })
+      if (import.meta.env.DEV) window.gallery = e
+
+      const place = () => PROJECTS.forEach((_, i) => {
+        const el = displays.current[i]
+        const r = e.screenRect(i)
+        for (const k in r) el.style[k] = `${r[k]}px`
+        const edge = labelEdge(i, e.w / e.h) * e.w
+        el.parentElement.style.setProperty('--wall', edge ? `${edge + 28}px` : '0px')
+      })
+      place()
+      const sizes = new ResizeObserver(place)
+      sizes.observe(host.current)
+
+      let arriving = true
+      const jump = () => { e.scrollTo(progress(), true); e.last = 0; cancelAnimationFrame(e.raf); e.tick(performance.now()) }
+      const onScroll = () => { if (arriving) jump(); else e.scrollTo(progress()) }
+      const onPointer = ev => {
+        if (ev.pointerType !== 'mouse' || !e.figure || window.scrollY > window.innerHeight) return
+        e.figure.lookAt((ev.clientX / window.innerWidth - 0.79) * 1.6, (ev.clientY / window.innerHeight - 0.4) * 1.6)
+        e.invalidate()
+      }
+      const visible = new IntersectionObserver(([x]) => e.setVisible(x.isIntersecting))
+      visible.observe(root.current)
+      window.addEventListener('scroll', onScroll, { passive: true })
+      window.addEventListener('pointermove', onPointer, { passive: true })
+      const offTheme = onThemeTransition((theme, apply) => e.changeTheme(theme, apply))
+      stop = () => {
+        offTheme(); visible.disconnect(); sizes.disconnect()
+        window.removeEventListener('scroll', onScroll)
+        window.removeEventListener('pointermove', onPointer)
+        e.unmount()
+      }
+
+      jump()
+      setTimeout(() => { arriving = false }, 250)
+      if (returning) { e.setEvening(getTheme() === 'evening' ? 1 : 0); jump(); setReady(true) }
+      try { await e.load(getTheme()) } catch (err) { console.warn('The 3D gallery could not load.', err); if (live) onUnavailable(); return }
+      if (!live) return
+      setReady(true)
+      if (!returning) setTimeout(() => { e.figure.greet(); e.invalidate() }, 500)
+      // Fetch the other light quietly, so the theme switch responds at once
+      const other = getTheme() === 'evening' ? 'day' : 'evening'
+      const idle = window.requestIdleCallback ?? (fn => setTimeout(fn, 1500))
+      idle(() => live && e.loadLight(other).catch(() => {}))
+    }).catch(() => live && onUnavailable())
+    return () => { live = false; stop(); engine.current = null }
+  }, [onFrame, onUnavailable, progress])
+
+  const open = i => ev => {
+    if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return
+    ev.preventDefault()
+    openCase(`/projects/${PROJECTS[i].id}`, displays.current[i])
+  }
+
+  return (
+    <section ref={root} id="top" aria-label="Gallery" className="exhibition" style={{ height: `calc(${(STOPS - 1) * STEP_VH}svh + 100svh)` }}>
+      <div className="stop" id="work" style={{ top: top(1), bottom: 0 }} />
+      {PROJECTS.map((p, i) => <div key={p.id} id={p.id} className="stop" style={{ top: top(FIRST_PROJECT + i), height: '100svh' }} />)}
+
+      <div className="stage">
+        <div ref={host} className="stage-canvas" data-ready={ready} />
+
+        <div ref={el => { layers.current[0] = el }} className="stage-layer">
+          <div className="stage-hero"><HeroText /></div>
+          <Link to="/#work" className="rise scroll-cue" style={{ '--i': 9 }}>Scroll to walk in</Link>
+        </div>
+
+        <h2 className="sr-only">Projects</h2>
+        {PROJECTS.map((p, i) => (
+          <article key={p.id} ref={el => { layers.current[i + 1] = el }} className="stage-layer" aria-labelledby={`label-${p.id}`}>
+            <div className="stage-label">
+              <p className="flex items-center gap-2.5 text-small text-[var(--text-2)]"><Face size={18} /> {p.type}</p>
+              <h3 id={`label-${p.id}`} className="mt-3 text-heading font-semibold">{p.title}</h3>
+              <p className="mt-4 text-lead">{p.summary}</p>
+              <ul className="mt-5 space-y-2 text-[var(--text-2)] [@media(max-height:760px)]:hidden">
+                {p.highlights.map(h => <li key={h} className="dash">{h}</li>)}
+              </ul>
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <a href={`/projects/${p.id}`} onClick={open(i)} className="btn btn-primary" aria-label={`Open the ${p.title} case study`}>
+                  Open case study <ArrowRight size={18} className="btn-arrow" aria-hidden="true" />
+                </a>
+                {p.live && <ExtLink href={p.live} label={`${p.title} live demo (opens in a new tab)`}>Live demo</ExtLink>}
+              </div>
+            </div>
+            <a href={`/projects/${p.id}`} onClick={open(i)} ref={el => { displays.current[i] = el }} data-display={p.id} className="display-link" tabIndex={-1} aria-hidden="true">
+              <DisplayImage project={p} />
+            </a>
+          </article>
+        ))}
+
+        <div ref={bar} className="stage-bar">
+          <nav aria-label="Projects in the gallery">
+            <ol className="progress">
+              {PROJECTS.map((p, i) => (
+                <li key={p.id}><Link to={`/#${p.id}`} ref={el => { dots.current[i] = el }}>{p.short ?? p.title}</Link></li>
+              ))}
+            </ol>
+          </nav>
+          <span className="ml-auto flex gap-6">
+            <button type="button" onClick={onList} className="link-ext">View as list</button>
+            <Link to="/#services" className="link-ext">Skip the gallery</Link>
+          </span>
+        </div>
+      </div>
+    </section>
+  )
+}

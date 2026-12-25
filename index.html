@@ -3,15 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Yog Golakiya — Full-Stack Software Engineer · YOG.</title>
-  <meta name="description" content="Yog Golakiya is a Dubai-based full-stack software engineer building production web products and AI-integrated systems with React, TypeScript, Node.js, Python and MongoDB." />
-  <meta name="theme-color" content="#0a0b0d" />
+  <title>Yog Golakiya · Full-stack web developer in Dubai</title>
+  <meta name="description" content="Yog Golakiya designs and builds complete web products: web apps, online stores and AI assistants. Based in Dubai and open to freelance projects." />
+  <meta name="theme-color" content="#f4f1ea" />
+  <script>
+    // Pick the theme before the first paint: the saved choice, otherwise the system setting
+    (function (d) {
+      var t; try { t = localStorage.getItem('theme') } catch (e) {}
+      if (t !== 'day' && t !== 'evening') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'evening' : 'day'
+      d.dataset.theme = t
+      if (t === 'evening') document.querySelector('meta[name="theme-color"]').content = '#121316'
+    })(document.documentElement)
+  </script>
   <link rel="canonical" href="https://yog-golakiya.vercel.app/" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="YOG." />
-  <meta property="og:title" content="Yog Golakiya — Full-Stack Software Engineer" />
-  <meta property="og:description" content="Production web products and AI-integrated systems — interface, API, data and deployment. Based in Dubai." />
+  <meta property="og:site_name" content="Yog Golakiya" />
+  <meta property="og:title" content="Yog Golakiya · Full-stack web developer" />
+  <meta property="og:description" content="Web apps, online stores and AI assistants, designed and built end to end. Based in Dubai." />
   <meta property="og:url" content="https://yog-golakiya.vercel.app/" />
   <meta property="og:image" content="https://yog-golakiya.vercel.app/work/portrait.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -21,21 +30,20 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="preload" as="image" href="/work/drwallcare.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..115,400..700&display=swap" rel="stylesheet" />
 </head>
 <body>
   <div id="root"></div>
   <noscript>
-    <main style="font-family:system-ui,sans-serif;background:#0a0b0d;color:#f3f5f8;padding:48px 24px;max-width:720px;margin:auto;line-height:1.6">
+    <main style="font-family:system-ui,sans-serif;background:#f4f1ea;color:#1b1a18;padding:48px 24px;max-width:720px;margin:auto;line-height:1.6">
       <h1 style="margin:0 0 8px">Yog Golakiya</h1>
-      <p style="color:#3ee0ff;margin:0 0 16px">Full-Stack Software Engineer · Dubai, UAE</p>
-      <p>I build production web products and AI-integrated systems with React, TypeScript, Node.js, Python and MongoDB.</p>
+      <p style="color:#1a43d6;margin:0 0 16px">Full-stack web developer · Dubai, UAE</p>
+      <p>I design and build complete web products: web apps, online stores and AI assistants. Open to freelance projects.</p>
       <p>
-        <a style="color:#3ee0ff" href="/Yog-Golakiya-CV.pdf">Download resume (PDF)</a> ·
-        <a style="color:#3ee0ff" href="mailto:golakiyayog@gmail.com">golakiyayog@gmail.com</a> ·
-        <a style="color:#3ee0ff" href="https://github.com/YogGolakiya">GitHub</a> ·
-        <a style="color:#3ee0ff" href="https://www.linkedin.com/in/yog-golakiya-456b26238">LinkedIn</a>
+        <a style="color:#1a43d6" href="/Yog-Golakiya-CV.pdf">Download resume (PDF)</a> ·
+        <a style="color:#1a43d6" href="mailto:golakiyayog@gmail.com">golakiyayog@gmail.com</a> ·
+        <a style="color:#1a43d6" href="https://github.com/YogGolakiya">GitHub</a> ·
+        <a style="color:#1a43d6" href="https://www.linkedin.com/in/yog-golakiya-456b26238">LinkedIn</a>
       </p>
     </main>
   </noscript>

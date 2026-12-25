@@ -1,0 +1,71 @@
+import { MathUtils, Quaternion, Vector3 } from 'three'
+
+// The assistant is made of rigid parts on pivots, like an architect's jointed scale figure.
+// The model is built with its arm raised; the resting pose is worked out here.
+const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1)
+const v = (x, y, z) => new Vector3(x, y, z).normalize()
+const RAISED = { upper: v(0.17, -0.205, 0.045), fore: v(0.085, 0.245, 0.08) }
+const REST = { upper: v(0.075, -0.26, -0.02), fore: v(0.0, -0.245, 0.085) }
+const BEND = MathUtils.degToRad(150)
+
+const shoulderRest = new Quaternion().setFromUnitVectors(RAISED.upper, REST.upper)
+const foreInShoulder = REST.fore.clone().applyQuaternion(shoulderRest.clone().invert())
+const bent = RAISED.fore.clone().applyAxisAngle(X, BEND)
+const elbowFix = new Quaternion().setFromUnitVectors(bent, foreInShoulder)
+
+const ease = x => { const t = MathUtils.clamp(x, 0, 1); return t * t * (3 - 2 * t) }
+const q = new Quaternion(), q2 = new Quaternion(), identity = new Quaternion()
+
+const WAVE = 3.1 // seconds: turn and raise, two waves, lower
+
+export class Figure {
+  constructor(scene) {
+    this.j = Array.from({ length: 8 }, (_, i) => scene.getObjectByName(`j${i}`))
+    this.eyes = scene.getObjectByName('eye_1')
+    this.base = this.j[0].rotation.y
+    this.eyeY = 0.22 // eye height inside the head: the line the blink closes on
+    this.eyeBase = { y: this.eyes.position.y, s: this.eyes.scale.y }
+    this.wave = null
+    this.look = { x: 0, y: 0, tx: 0, ty: 0 }
+    this.pose(0, 0, 0)
+  }
+
+  greet() { if (this.wave === null) this.wave = 0 }
+  lookAt(x, y) { this.look.tx = MathUtils.clamp(x, -1, 1); this.look.ty = MathUtils.clamp(y, -1, 1) }
+
+  /** raise: 0 resting, 1 raised. swing: side to side, -1 to 1. turn: extra body turn. */
+  pose(raise, swing, turn) {
+    const [body, head, shoulder, elbow, wrist] = this.j
+    shoulder.quaternion.slerpQuaternions(shoulderRest, identity, raise)
+    elbow.quaternion.slerpQuaternions(elbowFix, identity, raise).multiply(q.setFromAxisAngle(X, BEND * (1 - raise)))
+    elbow.quaternion.premultiply(q2.setFromAxisAngle(Z, swing * 0.24 * raise))
+    wrist.quaternion.setFromAxisAngle(Z, swing * 0.2 * raise)
+    body.rotation.y = this.base + turn + this.look.x * 0.06
+    head.quaternion.setFromAxisAngle(Y, this.look.x * 0.42 - turn * 0.5).multiply(q.setFromAxisAngle(X, this.look.y * 0.2))
+    head.quaternion.multiply(q2.setFromAxisAngle(Z, -0.07 * raise))
+  }
+
+  /** Returns true while something is still moving. */
+  update(dt) {
+    const l = this.look
+    l.x = MathUtils.damp(l.x, l.tx, 5, dt)
+    l.y = MathUtils.damp(l.y, l.ty, 5, dt)
+    let moving = Math.abs(l.x - l.tx) + Math.abs(l.y - l.ty) > 0.002
+    let raise = 0, swing = 0, turn = 0, blink = 0
+    if (this.wave !== null) {
+      this.wave += dt
+      const t = this.wave
+      raise = ease((t - 0.1) / 0.75) * (1 - ease((t - 2.2) / 0.85))
+      swing = Math.sin((t - 0.8) * Math.PI * 2 / 0.72) * ease((t - 0.75) / 0.2) * (1 - ease((t - 2.05) / 0.3))
+      turn = -0.14 * ease(t / 0.6) * (1 - ease((t - 2.3) / 0.8))
+      blink = Math.max(0, 1 - Math.abs(t - 0.42) / 0.09, 1 - Math.abs(t - 2.5) / 0.09)
+      if (t > WAVE) this.wave = null
+      moving = true
+    }
+    this.pose(raise, swing, turn)
+    const open = 1 - 0.9 * blink
+    this.eyes.scale.y = this.eyeBase.s * open
+    this.eyes.position.y = this.eyeY + (this.eyeBase.y - this.eyeY) * open
+    return moving
+  }
+}

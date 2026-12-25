@@ -1,52 +1,55 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
+const VIEW = 'view' // remembers a visitor who prefers the plain list
+
+let webgl // probing creates a context, so only do it once
 function hasWebGL() {
-  try {
-    const c = document.createElement('canvas')
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')))
-  } catch {
-    return false
+  if (webgl === undefined) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2')
+      webgl = !!gl
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    } catch { webgl = false }
   }
+  return webgl
 }
 
-function lowPower() {
-  const nav = navigator
-  if (nav.connection?.saveData) return true
-  if (nav.deviceMemory && nav.deviceMemory <= 2) return true
-  return false
-}
+const prefersList = () => { try { return localStorage.getItem(VIEW) === 'list' } catch { return false } }
+const lowPower = () => !!navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 2)
 
 /**
- * How rich the hero should be:
- *  'story'  — desktop: pinned GSAP scroll story driving the 3D system graph
- *  'scene'  — tablets / small laptops: 3D graph without the pinned story
- *  'static' — reduced motion, no WebGL, phones or low-power devices: SVG diagram
+ *  gallery:   the walk-through (large screens with WebGL 2)
+ *  canWalk:   the gallery would work here, so offer the switch
+ *  otherwise: hero picture and a regular project list
  */
 function compute() {
-  if (typeof window === 'undefined') return { mode: 'static', reduced: true }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const w = window.innerWidth
-  if (reduced || !hasWebGL() || lowPower() || w < 640) return { mode: 'static', reduced }
-  return { mode: w >= 1024 && window.innerHeight >= 600 ? 'story' : 'scene', reduced }
+  const canWalk = !reduced && window.innerWidth >= 1024 && window.innerHeight >= 560 && !lowPower() && hasWebGL()
+  return { reduced, canWalk, gallery: canWalk && !prefersList() }
 }
 
 export function useMotionMode() {
   const [state, setState] = useState(compute)
 
+  const update = useCallback(() => {
+    const next = compute()
+    setState(prev => (Object.keys(next).every(k => prev[k] === next[k]) ? prev : next))
+  }, [])
+
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     let t
-    const update = () => {
-      clearTimeout(t)
-      t = setTimeout(() => {
-        const next = compute()
-        setState(prev => (prev.mode === next.mode && prev.reduced === next.reduced ? prev : next))
-      }, 200)
-    }
-    mq.addEventListener('change', update)
-    window.addEventListener('resize', update)
-    return () => { clearTimeout(t); mq.removeEventListener('change', update); window.removeEventListener('resize', update) }
-  }, [])
+    const later = () => { clearTimeout(t); t = setTimeout(update, 200) }
+    mq.addEventListener('change', later)
+    window.addEventListener('resize', later)
+    return () => { clearTimeout(t); mq.removeEventListener('change', later); window.removeEventListener('resize', later) }
+  }, [update])
 
-  return state
+  const setView = useCallback(view => {
+    try { localStorage.setItem(VIEW, view) } catch { /* private mode */ }
+    update()
+  }, [update])
+  const giveUp = useCallback(() => { webgl = false; update() }, [update])
+
+  return { ...state, setView, giveUp }
 }

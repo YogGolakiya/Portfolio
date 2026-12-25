@@ -1,190 +1,186 @@
-// Single source of truth for site content.
-// Facts, dates and metrics follow Yog's CV (Nov 2026). Keep numbers attached to the role/project they belong to.
+// Single source of truth for site content. The page, the quick-answer widget and api/chat.js all read from here.
+// Facts, dates and metrics follow Yog's CV (Nov 2026) and the project repositories. Keep numbers attached to
+// the role or project they belong to, and never add a figure without a source.
+
+// Set this once the details are confirmed; the hero, experience, about and chat pick it up automatically.
+// Shape: { role, org, place, period, points: [], stack: [] }
+export const CURRENT_ROLE = null
 
 export const PERSONAL = {
-  name:      'Yog Golakiya',
-  role:      'Full-Stack Software Engineer',
-  location:  'Dubai, UAE',
-  email:     'golakiyayog@gmail.com',
-  phone:     '+971 50 307 8898',            // already published on the previous portfolio
-  github:    'https://github.com/YogGolakiya',
-  linkedin:  'https://www.linkedin.com/in/yog-golakiya-456b26238',
-  site:      'https://yog-golakiya.vercel.app',
-  cv:        '/Yog-Golakiya-CV.pdf',
-  status:    'Open to Software Engineer roles in Dubai',
-  pitch:     'I build production web products and AI-integrated systems — from the interface through the API and data layer to deployment.',
+  name:         'Yog Golakiya',
+  role:         'Full-stack web developer',
+  location:     'Dubai, UAE',
+  email:        'golakiyayog@gmail.com',
+  phone:        '+971 50 307 8898',
+  github:       'https://github.com/YogGolakiya',
+  linkedin:     'https://www.linkedin.com/in/yog-golakiya-456b26238',
+  site:         'https://yog-golakiya.vercel.app',
+  cv:           '/Yog-Golakiya-CV.pdf',
+  availability: 'Open to freelance projects',
+  headline:     ['Building digital', 'experiences with', 'intelligence.'],
+  pitch:        "I'm Yog, a Dubai-based full-stack developer building modern web applications, AI-powered products, and digital experiences for businesses.",
 }
 
-// Proof strip — every figure carries its source so numbers never blur together.
+// Every figure carries its source so numbers never blur together.
 export const PROOF = [
-  { value: '3+',   label: 'years shipping software', source: 'Goyani Technologies → freelance, since May 2023' },
-  { value: '6+',   label: 'production web apps',      source: 'Self-employed, May 2024 – Jun 2026' },
-  { value: '20K+', label: 'monthly users',            source: 'Across those 6+ self-employed apps' },
-  { value: '25+',  label: 'CMS business websites',    source: 'Remote contract, Dubai, Jul – Sep 2026' },
+  { value: '3+',   label: 'years building for the web', source: 'Since May 2023' },
+  { value: '6+',   label: 'production web apps',        source: 'Freelance, 2024 to 2026' },
+  { value: '20K+', label: 'monthly users',              source: 'Across those 6+ apps' },
+  { value: '25+',  label: 'business websites',          source: 'Remote contract, 2026' },
 ]
 
-// ─── Headline products (CV projects) ───────────────────────────────────────
-// No public URLs were provided for these yet — `links` stays empty until Yog adds them.
-export const FEATURED = [
+// ─── Featured projects: each has a page at /projects/<id> ─────────────────
+export const PROJECTS = [
   {
-    id:       'bizforge',
-    title:    'BizForge AI',
-    type:     'Personal product',
-    kicker:   'LLM-powered business advisory',
-    role:     'Product design, brand identity, full-stack build',
-    problem:  'Turn a plain description of a business into a structured plan, a current-state analysis, and concrete next steps.',
-    solution: 'A React + Node.js platform that sends structured prompts to the Gemini API and stores results in MongoDB. I designed the brand identity and UI system — from logo to production front end — across web and mobile.',
-    stack:    ['React', 'Node.js', 'Gemini API', 'MongoDB'],
-    flow:     ['Business brief', 'Structured prompt', 'Gemini', 'Plan + analysis'],
-    links:    [],
+    id:      'bridgedesk',
+    title:   'BridgeDesk',
+    type:    'Personal product demo',
+    summary: 'A support desk that answers customers in their own language, and knows when to hand over to a person.',
+    problem: 'Automated support often guesses when it is unsure, and makes customers repeat everything once a person finally joins.',
+    solution: 'BridgeDesk answers only from approved articles, asks when a question is unclear, and passes risky or uncertain conversations to an agent with a written summary. Every routing decision can be inspected.',
+    role:    'Sole developer: product design, interface, language engine, workflow builder and tests.',
+    stack:   ['JavaScript', 'HTML', 'CSS', 'Node.js test runner', 'Vercel'],
+    features: [
+      { title: 'Safe hand-off',      text: 'Fraud, a lost card or a frustrated customer goes to a person, with the reason, priority and a summary attached.' },
+      { title: 'Confirmed actions',  text: 'Tasks such as freezing a card run only after the customer confirms a review card.' },
+      { title: 'Visible reasoning',  text: 'A trace shows the language, the likely intents and the rule behind each reply.' },
+      { title: 'Workflow builder',   text: 'Teams connect triggers, checks, approvals and actions on a canvas, then test-run them on sample data.' },
+      { title: 'Five languages',     text: 'Customer replies in English, Spanish, Arabic, Malayalam and Hindi, including right-to-left layout.' },
+      { title: 'Privacy first',      text: 'Passwords, codes and card numbers are removed before a message is stored.' },
+    ],
+    highlights: ['Hands risky conversations to a person with a summary', 'Runs tasks only after the customer confirms', 'Includes a visual workflow builder'],
+    note:    'This is a demo for a fictional company. It runs entirely in the browser, and every customer, balance and integration is simulated.',
+    surface: '#dfe9e4',
+    cover:   { src: 'bridgedesk-inbox', alt: 'BridgeDesk agent inbox with an urgent conversation, the chat thread and a hand-off summary', w: 1600, h: 1000 },
+    gallery: [
+      { src: 'bridgedesk-chat', w: 1600, h: 1000, alt: 'BridgeDesk customer chat beside a trace of how the message was understood', caption: 'A fraud report goes straight to a person. The trace shows why.' },
+      { src: 'bridgedesk-flow', w: 1600, h: 1000, alt: 'BridgeDesk workflow canvas for high-risk hand-offs', caption: 'The hand-off workflow, built on the visual canvas.' },
+    ],
+    live:    'https://bridgedesk-neon.vercel.app',
+    code:    null,
   },
   {
-    id:       'menuverse',
-    title:    'MenuVerse AI',
-    type:     'Personal product',
-    kicker:   'Restaurant billing & menu system',
-    role:     'Full-stack build',
-    problem:  'Restaurants juggle menu updates and billing in separate tools, and static menus show little of the actual dish.',
-    solution: 'One platform for menu and billing management, with a photo-capture feature that generates a 3D view of any menu item. Built with Next.js and Python, containerised with Docker.',
-    stack:    ['Next.js', 'Python', 'Docker'],
-    flow:     ['Dish photo', 'Capture pipeline', '3D view', 'Menu + billing'],
-    links:    [],
+    id:      'menuverse',
+    title:   'MenuVerse AI',
+    type:    'Personal product',
+    summary: 'QR menus, live ordering and the back office for restaurants, in one platform.',
+    problem: 'Restaurants often run menus, orders, the kitchen and reporting in separate tools, so staff copy the same information between them.',
+    solution: 'Guests scan a table code, browse and order from their phone. The order appears in the kitchen view, and the owner sees it in the dashboard. AI tools help write descriptions and flag allergens.',
+    role:    'Sole developer: product design, customer and admin apps, API, database and deployment setup.',
+    stack:   ['Next.js', 'TypeScript', 'Python', 'FastAPI', 'PostgreSQL', 'Redis', 'Docker', 'OpenAI', 'Gemini'],
+    features: [
+      { title: 'Order from the table', text: 'Guests scan a QR code, filter dishes by diet and allergens, order, and follow progress live.' },
+      { title: 'Kitchen display',      text: 'New orders move through clear stages, from confirmed to ready.' },
+      { title: 'Owner dashboard',      text: 'Revenue, top dishes and peak hours sit beside menu and table management.' },
+      { title: 'AI menu tools',        text: 'Drafts dish descriptions, estimates nutrition, flags allergens and answers guest questions.' },
+      { title: 'Room to grow',         text: 'Staff roles, branches, reservations, loyalty and promotions are part of the same system.' },
+      { title: 'Dish viewer',          text: 'A dish photo can be shown in an interactive 3D viewer on the menu.' },
+    ],
+    highlights: ['Guests order and track from a table QR code', 'Kitchen, tables, menu and analytics share one system', 'AI drafts descriptions and flags allergens'],
+    note:    'MenuVerse has no public demo yet. The screens use sample restaurant data. I can walk you through it on a call.',
+    surface: '#f6ebe2',
+    cover:   { src: 'menuverse-kitchen', alt: 'MenuVerse kitchen display with orders grouped into new, preparing and ready', w: 1600, h: 1000 },
+    gallery: [
+      { src: 'menuverse-orders', w: 1600, h: 1000, alt: 'MenuVerse order list with status filters and actions', caption: 'Live order management for the restaurant team.' },
+    ],
+    live:    null,
+    code:    null,
   },
   {
-    id:       'urlscanner',
-    title:    'AI URL Security Scanner',
-    type:     'Personal product',
-    kicker:   'LLM threat analysis',
-    role:     'Full-stack build',
-    problem:  'A risk score alone does not tell people why a link is dangerous.',
-    solution: 'A Next.js + TypeScript tool that uses Gemini to score URL risk and explain the evidence behind it, presented in a terminal-inspired interface. Results persist in MongoDB.',
-    stack:    ['Next.js', 'TypeScript', 'Gemini', 'MongoDB'],
-    flow:     ['URL', 'Signals', 'Gemini analysis', 'Evidence + score'],
-    links:    [],
-  },
-]
-
-// ─── Shipped web work with real screenshots ────────────────────────────────
-export const SHIPPED = [
-  {
-    title:  'Dr. Wall Care Products',
-    type:   'Client',
-    period: 'Feb – Apr 2026',
-    image:  '/work/drwallcare.jpg',
-    alt:    'Dr. Wall Care Products website home page',
-    desc:   'Brand site for a construction-chemicals company: dynamic hero slider, animated product catalogue, and a mobile-first enquiry and booking flow.',
-    stack:  ['React', 'Tailwind CSS', 'Framer Motion', 'EmailJS'],
-    live:   'https://drwallcare.com',
-    code:   null,
-  },
-  {
-    title:  'Krishna Motors',
-    type:   'Client',
-    period: 'Aug – Sep 2025',
-    image:  '/work/krishna.jpg',
-    alt:    'Krishna Motors automotive workshop website',
-    desc:   'Automotive workshop web app with a serverless EmailJS intake flow and a mobile-first Shadcn UI built for lead generation.',
-    stack:  ['React', 'Tailwind CSS', 'Shadcn UI', 'EmailJS'],
-    live:   'https://krishnamotorss.com',
-    code:   'https://github.com/YogGolakiya/KrishnaMotors',
-  },
-  {
-    title:  'E-Commerce Platform',
-    type:   'Personal',
-    period: '2023',
-    image:  '/work/shopping.jpg',
-    alt:    'E-commerce platform storefront',
-    desc:   'MERN marketplace with product management, cart, Stripe checkout, an admin dashboard, and JWT authentication.',
-    stack:  ['React', 'Node.js', 'Express', 'MongoDB', 'Stripe', 'JWT'],
-    live:   'https://best-buy-04.vercel.app/',
-    code:   'https://github.com/YogGolakiya/BestBuy-backend',
-  },
-]
-
-// ─── Archive — completed work kept, clearly categorised ───────────────────
-export const ARCHIVE = [
-  {
-    title:  'Coffee Shop App',
-    type:   'Personal',
-    period: '2023',
-    image:  '/work/coffee.jpg',
-    alt:    'Coffee shop ordering app menu screen',
-    desc:   'React + Firebase realtime ordering with live order tracking and menu management.',
-    stack:  ['React', 'Firebase', 'Tailwind CSS'],
-    live:   'https://vi-cafe-b963a.web.app/',
-    code:   'https://github.com/YogGolakiya/Cafe-shop',
-  },
-  {
-    title:  'Dayly',
-    type:   'Personal',
-    period: '2026',
-    image:  '/work/dayly.jpg',
-    alt:    'Dayly habit and expense tracker app screens',
-    desc:   'Offline-first Flutter app combining habit streaks and heatmaps with expense logging, budget alerts and charts. All data stays on-device.',
-    stack:  ['Flutter', 'Hive', 'Provider', 'FL Chart'],
-    live:   null,
-    code:   'https://github.com/YogGolakiya/Apps/tree/main/dayly',
-  },
-  {
-    title:  'Ad Management Platform',
-    type:   'Client',
-    period: '2024',
-    image:  '/work/ad-managment.jpg',
-    alt:    'Ad management platform admin panel',
-    desc:   'PHP & MySQL AdSense management system with an admin panel for campaign control and placement analytics.',
-    stack:  ['PHP', 'MySQL', 'JavaScript', 'Bootstrap'],
-    live:   null,
-    code:   null,
-  },
-  {
-    title:  'Predictive Data Pipeline',
-    type:   'Academic / R&D',
-    period: '2026',
-    image:  null,
-    alt:    '',
-    desc:   'MSc research project exploring IBM Watson AI Studio: predictive data streams, LLM orchestration, and vector-database retrieval.',
-    stack:  ['IBM Cloud', 'Watson AI Studio', 'Python', 'Pinecone'],
-    live:   null,
-    code:   null,
+    id:      'kgb-pravasi-companion',
+    title:   'KGB Pravasi Companion',
+    short:   'KGB Pravasi',
+    type:    'Student concept, team of 7',
+    summary: 'A money-transfer concept for Keralites in the UAE, built around one question: did it reach home?',
+    problem: 'In our survey of 43 Keralites in the UAE, 37% had SIM or one-time-code problems with Indian banking apps, and a third did not always know the fee and rate before sending money.',
+    solution: 'The prototype shows exactly what the family receives before anything is sent, then tracks each step in both time zones. If something looks wrong, an officer gets a summary so the customer does not start again.',
+    role:    'Ideas and prototype lead: idea workshops, screen design, the clickable web prototype and user tests.',
+    stack:   ['HTML', 'CSS', 'JavaScript', 'Figma', 'Design thinking', 'Vercel'],
+    features: [
+      { title: 'The amount that matters', text: 'The largest number on the confirm screen is what the family receives, with the fee and rate below it.' },
+      { title: 'The customer decides',    text: 'The assistant prepares a transfer, but only a fingerprint can send it.' },
+      { title: 'Step-by-step tracking',   text: 'Each stage is shown in UAE and India time, with a Malayalam message on arrival.' },
+      { title: 'Calm when offline',       text: 'A lost signal explains that the money is safe, which helps prevent a second transfer.' },
+      { title: 'Help that remembers',     text: 'A branch officer receives the issue, the checks already made and a preferred call-back time.' },
+      { title: 'Changed by testing',      text: 'Three user tests led to India time on every step and plainer words for each stage.' },
+    ],
+    highlights: ['Shows what the family receives before you send', 'Tracks every step in UAE and India time', 'Revised after three user tests and a 43-response survey'],
+    note:    'A Master of Digital Transformation project at the University of Wollongong in Dubai. It is not affiliated with Kerala Gramin Bank. Sign-up and transfers are simulated, and amounts are examples.',
+    surface: '#dce6e1',
+    phones:  [
+      { src: 'kgb-home', alt: 'Prototype home screen showing that the last transfer arrived' },
+      { src: 'kgb-confirm', alt: 'Prototype confirm screen showing the amount the family receives' },
+      { src: 'kgb-track', alt: 'Prototype tracker with each transfer step in UAE and India time' },
+    ],
+    gallery: [],
+    live:    'https://kgb-demo.vercel.app',
+    code:    null,
   },
 ]
 
-export const CAPABILITIES = [
-  {
-    group: 'Frontend & Product UI',
-    core:  ['React', 'Next.js', 'TypeScript', 'JavaScript', 'Angular', 'Tailwind CSS', 'Shadcn UI', 'Framer Motion'],
-    also:  ['Vue.js', 'Three.js', 'Flutter'],
-  },
-  {
-    group: 'Backend & APIs',
-    core:  ['Node.js', 'Express.js', 'Python', 'REST API design', 'JWT auth', 'Stripe', 'Razorpay', 'EmailJS', 'Booking APIs'],
-    also:  ['PHP'],
-  },
-  {
-    group: 'Data & Cloud',
-    core:  ['MongoDB', 'MySQL', 'SQL', 'Docker', 'Vercel', 'GitHub Actions'],
-    also:  ['PostgreSQL', 'Firebase'],
-  },
-  {
-    group: 'AI Integration',
-    core:  ['Generative AI', 'LLM integration — Gemini, GPT-4o, Claude', 'Prompt engineering', 'Claude Code, Cursor, Copilot'],
-    also:  ['Data science (MSc coursework)'],
-  },
-  {
-    group: 'Engineering Practice',
-    core:  ['Performance optimisation', 'Automated testing', 'CI/CD', 'Code reviews', 'Code-splitting', 'Git', 'Postman'],
-    also:  [],
-  },
+// ─── Services: each one points at work that backs it up ───────────────────
+export const SERVICES = [
+  { title: 'Full-stack web applications', text: 'Customer portals, booking flows and internal tools, from the first screen to the database.', proof: 'Freelance work since 2024', to: '/#experience' },
+  { title: 'SaaS products and dashboards', text: 'Accounts, roles, live data and reporting, designed and built as one product.', proof: 'MenuVerse AI', to: '/projects/menuverse' },
+  { title: 'AI assistants and automation', text: 'Assistants that answer from your own content, and hand over to your team when they should.', proof: 'BridgeDesk', to: '/projects/bridgedesk' },
+  { title: 'E-commerce platforms', text: 'Product catalogues, checkout and payment integration with Stripe or Razorpay.', proof: 'E-commerce platform', to: '/#other-work' },
+  { title: 'Custom business websites', text: 'Fast, mobile-first sites with enquiry forms, hosting, domain setup and launch.', proof: 'Dr. Wall Care and Krishna Motors', to: '/#other-work' },
 ]
 
-export const EXPERIENCE = [
+export const PROCESS = [
+  { title: 'Understand', text: 'We agree on the goal, the users and what the first version must do.' },
+  { title: 'Design and build', text: 'You review working screens as they are ready, not only at the end.' },
+  { title: 'Test and launch', text: 'I check phones, speed and forms, then set up hosting and your domain.' },
+  { title: 'Hand over', text: 'You get the code, the accounts and support after launch.' },
+]
+
+// ─── Other work ───────────────────────────────────────────────────────────
+export const OTHER_WORK = [
+  { title: 'Support Ticket Triage AI', type: 'Academic', period: '2026', image: null,
+    desc: 'Reads a support message, finds the intent and decides whether it is safe to answer automatically. 91.4% accuracy on 3,080 held-out banking queries.',
+    stack: ['Python', 'scikit-learn', 'Streamlit'], live: null, code: null },
+  { title: 'AI URL Security Scanner', type: 'Personal', period: '2026', image: null,
+    desc: 'Scores how risky a link looks and explains the evidence behind the score.',
+    stack: ['Next.js', 'TypeScript', 'Gemini', 'MongoDB'], live: null, code: 'https://github.com/YogGolakiya/url-security-scanner' },
+  { title: 'BizForge AI', type: 'Personal', period: null, image: null,
+    desc: 'Turns a plain description of a business into a structured plan, an analysis and next steps.',
+    stack: ['React', 'Node.js', 'Gemini API', 'MongoDB'], live: null, code: null },
+  { title: 'Dr. Wall Care Products', type: 'Client', period: 'Feb to Apr 2026', image: 'drwallcare', alt: 'Dr. Wall Care Products home page',
+    desc: 'Brand site for a construction-chemicals company, with a product catalogue and enquiry flow.',
+    stack: ['React', 'Tailwind CSS', 'Framer Motion', 'EmailJS'], live: 'https://drwallcare.com', code: null },
+  { title: 'Krishna Motors', type: 'Client', period: 'Aug to Sep 2025', image: 'krishna', alt: 'Krishna Motors workshop website',
+    desc: 'Mobile-first website and enquiry form for an automotive workshop.',
+    stack: ['React', 'Tailwind CSS', 'Shadcn UI', 'EmailJS'], live: 'https://krishnamotorss.com', code: 'https://github.com/YogGolakiya/KrishnaMotors' },
+  { title: 'Dayly', type: 'Personal', period: '2026', image: 'dayly', alt: 'Dayly habit and expense tracker screens',
+    desc: 'Offline-first mobile app for habits and expenses. All data stays on the device.',
+    stack: ['Flutter', 'Hive'], live: null, code: 'https://github.com/YogGolakiya/Apps/tree/main/dayly' },
+  { title: 'E-commerce platform', type: 'Personal', period: '2023', image: 'shopping', alt: 'E-commerce storefront', older: true,
+    desc: 'Marketplace with product management, a cart, Stripe checkout and an admin dashboard.',
+    stack: ['React', 'Node.js', 'Express', 'MongoDB', 'Stripe'], live: 'https://best-buy-04.vercel.app/', code: 'https://github.com/YogGolakiya/BestBuy-backend' },
+  { title: 'Coffee shop app', type: 'Personal', period: '2023', image: 'coffee', alt: 'Coffee shop ordering app', older: true,
+    desc: 'Ordering app with live order tracking and menu management.',
+    stack: ['React', 'Firebase', 'Tailwind CSS'], live: 'https://vi-cafe-b963a.web.app/', code: 'https://github.com/YogGolakiya/Cafe-shop' },
+  { title: 'Ad management platform', type: 'Client', period: '2024', image: 'ad-managment', alt: 'Ad management admin panel', older: true,
+    desc: 'Admin panel for advertising campaigns and placement analytics.',
+    stack: ['PHP', 'MySQL', 'JavaScript', 'Bootstrap'], live: null, code: null },
+]
+
+export const SKILLS = [
+  { group: 'Interface',  items: ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'Three.js'] },
+  { group: 'Server',     items: ['Node.js', 'Express', 'Python', 'FastAPI', 'REST APIs'] },
+  { group: 'Data',       items: ['PostgreSQL', 'MongoDB', 'MySQL', 'Redis'] },
+  { group: 'AI',         items: ['OpenAI', 'Gemini', 'Claude', 'Prompt design'] },
+  { group: 'Delivery',   items: ['Docker', 'GitHub Actions', 'Vercel', 'Stripe', 'Razorpay'] },
+]
+
+const PAST_ROLES = [
   {
     role:    'Freelance Full Stack Developer',
     org:     'Remote contract via a freelance company',
     place:   'Dubai, UAE',
     period:  'Jul 2026 – Sep 2026',
     points: [
-      'Developed and deployed 25+ CMS-based websites for e-commerce, construction/business, and service clients — product showcases, lead generation, and enquiry flows.',
+      'Developed and deployed 25+ CMS-based websites for e-commerce, construction and service clients, with product showcases and enquiry flows.',
       'Owned the full delivery lifecycle per site: database configuration, data handling, hosting/domain setup, and production deployment.',
       'Used AI-assisted development to speed up implementation, configuration, and debugging while handling core development myself.',
       'Ran functionality, responsiveness, and performance/load testing to catch scalability issues before release.',
@@ -217,6 +213,8 @@ export const EXPERIENCE = [
     stack: ['React', 'Node.js', 'Express', 'MongoDB', 'Testing'],
   },
 ]
+
+export const EXPERIENCE = CURRENT_ROLE ? [CURRENT_ROLE, ...PAST_ROLES] : PAST_ROLES
 
 export const EDUCATION = [
   {
