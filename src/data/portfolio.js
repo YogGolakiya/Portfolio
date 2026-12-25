@@ -2,9 +2,8 @@
 // Facts, dates and metrics follow Yog's CV (Nov 2026) and the project repositories. Keep numbers attached to
 // the role or project they belong to, and never add a figure without a source.
 
-// Set this once the details are confirmed; the hero, experience, about and chat pick it up automatically.
-// Shape: { role, org, place, period, points: [], stack: [] }
-export const CURRENT_ROLE = null
+// The job in progress. It leads the timeline and the chat answers. Add `place`, `points` and `stack` once confirmed.
+export const CURRENT_ROLE = { role: 'Full-Stack Web Developer', org: 'Danube', period: 'Dec 2026 – Present', points: [], stack: [] }
 
 export const PERSONAL = {
   name:         'Yog Golakiya',

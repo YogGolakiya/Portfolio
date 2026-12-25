@@ -24,11 +24,13 @@ export default function Experience() {
               <p className="timeline-when">{x.period}</p>
               <div>
                 <h3 className="text-title font-semibold">{x.role}</h3>
-                <p className="mt-1 text-lead text-[var(--text-2)]">{x.org}, {x.place}</p>
-                <ul className="mt-5 max-w-[46rem] space-y-2.5 text-[var(--text-2)]">
-                  {x.points.map(pt => <li key={pt} className="dash">{pt}</li>)}
-                </ul>
-                <p className="mt-5 text-small text-[var(--text-3)]">{x.stack.join(', ')}</p>
+                <p className="mt-1 text-lead text-[var(--text-2)]">{[x.org, x.place].filter(Boolean).join(', ')}</p>
+                {x.points.length > 0 && (
+                  <ul className="mt-5 max-w-[46rem] space-y-2.5 text-[var(--text-2)]">
+                    {x.points.map(pt => <li key={pt} className="dash">{pt}</li>)}
+                  </ul>
+                )}
+                {x.stack.length > 0 && <p className="mt-5 text-small text-[var(--text-3)]">{x.stack.join(', ')}</p>}
               </div>
             </li>
           ))}
