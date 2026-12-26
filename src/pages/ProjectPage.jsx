@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Hand } from 'lucide-react'
 import { Face } from '../components/brand/Logo'
-import ProjectWall from '../components/work/Wall'
+import Blueprint from '../components/work/Blueprint'
+import ProjectWall, { Wall } from '../components/work/Wall'
+import { openDemo } from '../lib/hall'
 import { returnToGallery } from '../lib/displayTransition'
 import { Link } from '../lib/router'
 import { PROJECTS } from '../data/portfolio'
@@ -43,9 +45,10 @@ export default function ProjectPage({ project: p }) {
         <h1 className="mt-3 text-heading font-semibold">{p.title}</h1>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
           <p className="max-w-[40rem] text-lead">{p.summary}</p>
-          {p.live
-            ? <a href={p.live} target="_blank" rel="noreferrer" className="btn btn-primary">Open live demo <ArrowUpRight size={18} aria-hidden="true" /></a>
-            : <Link to="/#contact" className="btn btn-primary">Ask about this project <ArrowRight size={18} className="btn-arrow" aria-hidden="true" /></Link>}
+          <div className="flex flex-wrap gap-3">
+            {p.demo && <button type="button" className="btn btn-primary" onClick={() => openDemo(p.id)}><Hand size={18} aria-hidden="true" /> Try it here</button>}
+            {p.live && <a href={p.live} target="_blank" rel="noreferrer" className={`btn ${p.demo ? '' : 'btn-primary'}`}>Open live demo <ArrowUpRight size={18} aria-hidden="true" /></a>}
+          </div>
         </div>
       </header>
 
@@ -83,6 +86,11 @@ export default function ProjectPage({ project: p }) {
             ))}
           </ol>
         </div>
+      </section>
+
+      <section aria-labelledby="built" className="wrap pt-[var(--section)]">
+        <h2 id="built" className="text-title font-semibold" data-reveal>How it's built</h2>
+        <div className="mt-10" data-reveal><Wall><Blueprint project={p} className="framed" /></Wall></div>
       </section>
 
       <Screens project={p} />

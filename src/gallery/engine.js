@@ -1,13 +1,14 @@
 import {
-  Color, DoubleSide, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
+  CanvasTexture, Color, DoubleSide, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
   PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createMaterials } from './materials'
 import { Figure } from './figure'
-import { Projector, Screen } from './projector'
-import { buildPath, DISPLAYS, FIRST_PROJECT, settle, viewAt, WALL_YAW } from './path'
+import { Projector, Screen, Sheet } from './projector'
+import { drawBlueprint } from './blueprint'
+import { buildPath, DISPLAYS, FIRST_PROJECT, guideAt, guideSpots, nearView, settle, viewAt, WALL_YAW } from './path'
 
 const BAKED = ['floor', 'walls', 'ceil', 'shell', 'porc']
 // Sky colour, exposure, brightness of the pictures (white screens would glare in a dark room) and strength of the projector beams
@@ -18,6 +19,22 @@ const LIGHTS = {
 }
 const MAX_PIXELS = 3840 * 2160
 const THEME_SECONDS = 0.9
+const JOIN_SECONDS = 1.3 // the assistant joins or leaves
+const NEAR_SECONDS = 1.1 // stepping up to a display
+
+/** A soft dark patch under the assistant. Its place in the hero has a baked one. */
+function footing() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
+  g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(0.45, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+  x.fillStyle = g
+  x.fillRect(0, 0, 128, 128)
+  const patch = new Mesh(new PlaneGeometry(1.3, 1.3), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }))
+  patch.rotation.x = -Math.PI / 2
+  patch.visible = false
+  return patch
+}
 
 /** The gallery scene. One loop owns the camera, the assistant, the light and the labels, and it stops when nothing moves. */
 class Engine {
@@ -36,6 +53,10 @@ class Engine {
     this.lights = {}
     this.displays = []
     this.projectors = []
+    this.sheets = []
+    this.guiding = false // the assistant walks with the visitor
+    this.here = 0        // 0 in the hero, 1 beside the visitor
+    this.near = { i: 0, t: 0, to: 0 } // stepping up to a display
     this.from = this.to = null // the lights in slots A and B
     this.blend = 0
     this.view = new Array(8).fill(0)
@@ -76,6 +97,7 @@ class Engine {
       })
       this.floor = hall.getObjectByName('floor')
       this.figure = new Figure(figure)
+      this.scene.add(this.footing = footing())
       // The first display must be there on arrival. The rest follow without holding up the hero.
       const rest = DISPLAYS.map((d, i) => () => this.hang(d, i))
       rest[0]().then(() => rest[1]?.()).then(() => rest[2]?.()).catch(() => {})
@@ -104,7 +126,13 @@ class Engine {
     const projector = this.projectors[index] = new Projector(display)
     projector.position.set(...display.at(0.5))
     projector.rotation.y = WALL_YAW
-    this.scene.add(projector)
+    const sheet = this.sheets[index] = new Sheet(display, () => this.draw(display.id))
+    const nail = new Group()
+    nail.position.copy(projector.position)
+    nail.rotation.y = WALL_YAW
+    nail.add(sheet)
+    this.scene.add(projector, nail)
+    if (this.plans?.[index]) this.plan(index, true)
     this.setBlend(this.blend)
     this.invalidate()
   }
@@ -113,6 +141,35 @@ class Engine {
   project(index, slide) {
     this.displays[index]?.forEach(s => s.show(slide))
     this.invalidate()
+  }
+
+  async draw(id) {
+    const map = new CanvasTexture(await drawBlueprint(id))
+    map.colorSpace = SRGBColorSpace
+    map.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+    this.renderer.initTexture(map)
+    return map
+  }
+
+  /** Unroll or roll up the blueprint over a display. */
+  plan(index, on) {
+    (this.plans ??= [])[index] = on
+    this.sheets[index]?.unroll(on).then(() => this.invalidate())
+  }
+
+  /** Let the assistant walk with the visitor, or go back to its place. */
+  guide(on) { this.guiding = on; this.invalidate() }
+
+  /** The assistant points to the display. */
+  point() { this.figure?.point(); this.invalidate() }
+
+  /** Walk up to a display until it fills the window, or step back with `null`. Resolves on arrival. */
+  approach(index) {
+    this.near.done?.()
+    if (index === null) this.near.to = 0
+    else { this.near.i = index; this.near.to = 1 }
+    this.invalidate()
+    return new Promise(done => { this.near.done = done })
   }
 
   /** Fetch the other slides of a display once the visitor stands in front of it. */
@@ -150,6 +207,7 @@ class Engine {
     this.scene.background.lerpColors(a.sky, b.sky, v)
     this.renderer.toneMappingExposure = MathUtils.lerp(a.exposure, b.exposure, v)
     this.displays.flat().forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
+    this.sheets.forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
     this.projectors.forEach(p => { p.strength = MathUtils.lerp(a.beam, b.beam, v) })
   }
 
@@ -196,6 +254,7 @@ class Engine {
     if (!w || !h) return
     this.w = w; this.h = h
     this.path = buildPath(w / h)
+    this.spots = guideSpots(this.path.views, w / h)
     this.applySize()
     this.invalidate()
   }
@@ -248,7 +307,14 @@ class Engine {
     }
 
     const pos = settle(this.progress)
-    if (this.figure && pos < 1 && this.figure.update(dt)) moving = true
+    if (this.walk(pos, dt)) moving = true
+    for (const s of this.sheets) if (s?.update(dt)) moving = true
+    const near = this.near
+    if (near.t !== near.to) {
+      near.t = MathUtils.clamp(near.t + Math.sign(near.to - near.t) * dt / NEAR_SECONDS, 0, 1)
+      if (near.t === near.to) { near.done?.(); near.done = null }
+      moving = true
+    }
     for (const d of this.displays) for (const s of d ?? []) if (s.update(dt)) moving = true
     // Straight in front of a display the beam passes behind the menu, so it steps back there
     const beam = MathUtils.lerp(1, 0.14, MathUtils.smoothstep(pos, 1.25, 1.9))
@@ -261,6 +327,25 @@ class Engine {
       this.render(pos)
     }
     if (moving) { this.last = now; this.invalidate() } else this.last = 0
+  }
+
+  /** The assistant: in the hero, or beside the visitor. Returns true while it moves. */
+  walk(pos, dt) {
+    const { figure } = this
+    if (!figure) return false
+    let moving = false
+    const want = this.guiding ? 1 : 0
+    if (this.here !== want) {
+      this.here = MathUtils.clamp(this.here + Math.sign(want - this.here) * dt / JOIN_SECONDS, 0, 1)
+      moving = true
+    }
+    const place = guideAt(this.spots, pos, this.here)
+    const changed = !!place !== !!figure.place || (place && (place.x !== figure.place.x || place.z !== figure.place.z || place.yaw !== figure.place.yaw))
+    figure.place = place
+    this.footing.visible = !!place
+    if (place) this.footing.position.set(place.x, 0.006, place.z)
+    if (pos < 1 || place || changed) moving = figure.update(dt) || moving
+    return moving
   }
 
   /** If the device cannot keep up, lower the resolution while moving and restore it at rest. */
@@ -278,6 +363,10 @@ class Engine {
   render(pos) {
     const { camera, under, view, renderer, scene, w, h } = this
     viewAt(this.path, pos, view)
+    if (this.near.t > 0) {
+      const to = nearView(this.near.i, w, h), t = MathUtils.smootherstep(this.near.t, 0, 1)
+      for (let k = 0; k < 8; k++) view[k] = MathUtils.lerp(view[k], to[k], t)
+    }
     const [x, y, z, yaw, pitch, fov, sx, sy] = view
     const place = (cam, flip) => {
       cam.position.set(x, y * flip, z)
@@ -298,10 +387,10 @@ class Engine {
     renderer.render(scene, camera)
   }
 
-  /** Where a display sits on screen when the camera is in front of it, in CSS pixels. */
-  screenRect(i) {
+  /** Where a display sits on screen when the camera is in front of it, or close to it, in CSS pixels. */
+  screenRect(i, near = false) {
     const cam = new PerspectiveCamera()
-    const [x, y, z, yaw, pitch, fov, sx, sy] = this.path.views[i + 2]
+    const [x, y, z, yaw, pitch, fov, sx, sy] = near ? nearView(i, this.w, this.h) : this.path.views[i + FIRST_PROJECT]
     cam.position.set(x, y, z); cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.fov = fov; cam.aspect = this.w / this.h
     cam.setViewOffset(this.w, this.h, sx * this.w, sy * this.h, this.w, this.h)
     cam.updateMatrixWorld()

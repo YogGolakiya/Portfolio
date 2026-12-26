@@ -100,3 +100,55 @@ export function viewAt({ views, mids }, pos, out) {
   }
   return out
 }
+
+// ── Stepping up to a display, to use the project in its frame ──
+const NEAR_FOV = 38
+export const NEAR = { top: 84, bottom: 84, side: 32 } // room around the frame, in px
+
+export function nearView(i, w, h) {
+  const d = DISPLAYS[i]
+  const [x, y, z] = d.at(0.5)
+  const share = Math.min((h - NEAR.top - NEAR.bottom) / h, ((w - 2 * NEAR.side) / w) * (w / h) * (d.h / d.w)) // of the window height
+  const distance = d.h / share / 2 / Math.tan((NEAR_FOV * Math.PI) / 360)
+  return [x + NORMAL[0] * distance, y, z + NORMAL[1] * distance, WALL_YAW, 0, NEAR_FOV, 0, (NEAR.bottom - NEAR.top) / 2 / h]
+}
+
+// ── Where the assistant stands while it shows the visitor around ──
+/** The point on the floor that appears at `across` (0 left, 1 right) in a view, `depth` metres away. */
+function floorPoint([x, , z, yaw, , fov, sx], aspect, across, depth) {
+  const side = (across - 0.5 + sx) * 2 * Math.tan((fov * Math.PI) / 360) * aspect * depth
+  return { x: x - Math.sin(yaw) * depth + Math.cos(yaw) * side, z: z - Math.cos(yaw) * depth - Math.sin(yaw) * side }
+}
+const facing = (from, [x, , z]) => Math.atan2(x - from.x, z - from.z)
+
+export function guideSpots(views, aspect) {
+  return views.map((v, i) => {
+    if (i === 0) return null // the hero has its own place
+    const at = floorPoint(v, aspect, i === 1 ? 0.27 : 0.2, i === 1 ? 4.4 : 5.1)
+    return { ...at, yaw: facing(at, v) + 0.22, aside: floorPoint(v, aspect, -0.35, 3) }
+  })
+}
+
+const LEAVES_HERO = 0.55 // by now the camera has turned away from the place where the assistant waited
+const mix = (a, b, t) => a + (b - a) * t
+
+/** Where the assistant is for a camera position, or null for its place in the hero. `here` is 1 when it is with the visitor. */
+export function guideAt(spots, pos, here) {
+  if (pos < LEAVES_HERO || here < 0.001) return null
+  const i = clamp(Math.floor(pos), 1, spots.length - 1)
+  let x, z, yaw
+  const a = spots[i], b = spots[i + 1]
+  if (pos < 1) {
+    const t = smoother((pos - LEAVES_HERO) / (1 - LEAVES_HERO))
+    x = mix(a.aside.x, a.x, t); z = mix(a.aside.z, a.z, t); yaw = a.yaw + (1 - t) * 0.9
+  } else if (!b || pos === i) {
+    ({ x, z, yaw } = a)
+  } else {
+    const t = smoother(clamp((pos - i) * 1.22, 0, 1)) // a little ahead of the camera
+    const bow = Math.sin(Math.PI * t)
+    x = mix(a.x, b.x, t); z = mix(a.z, b.z, t) + 1.5 * bow // around the end of the wall
+    yaw = mix(a.yaw, b.yaw, t) + 1.15 * bow // turned the way it walks
+  }
+  const s = spots[i], out = 1 - smoother(clamp(here, 0, 1))
+  return { x: mix(x, s.aside.x, out), z: mix(z, s.aside.z, out), yaw: yaw - out * 0.6 }
+}

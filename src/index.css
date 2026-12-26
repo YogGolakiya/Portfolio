@@ -14,7 +14,7 @@
     font-size: var(--fs-body);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip; /* not hidden: that would stop the gallery from sticking while a demo is open */
   }
   h1, h2, h3, h4, .font-display { font-family: var(--font); font-stretch: 110%; letter-spacing: -0.02em; margin: 0; }
   p { margin: 0; }
@@ -101,6 +101,7 @@
   :root[data-theme='night'] .portrait { border-color: #565961; background: #222428; } /* a black frame would vanish on the dark page */
   .portrait img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 62% 50%; outline: 1px solid rgba(0, 0, 0, 0.35); }
 
+  .project-panel { scroll-margin-top: 88px; } /* below the menu */
   .slide-controls { display: flex; align-items: center; gap: 8px; }
   .slide-controls button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-3); border-radius: var(--radius-s); color: var(--text); transition: background-color var(--dur-fast), color var(--dur-fast); }
   .slide-controls button:hover { background: var(--text); color: var(--bg); }
@@ -172,7 +173,7 @@
 .stop { position: absolute; left: 0; width: 1px; height: 1px; }
 .stage-layer { position: absolute; inset: 0; pointer-events: none; }
 .stage-layer[data-on='true'] > * { pointer-events: auto; }
-.stage-hero { position: absolute; left: var(--gutter); top: 45.5%; translate: 0 -50%; width: min(45vw, 53rem); }
+.stage-hero { position: absolute; left: var(--gutter); top: 44%; translate: 0 -50%; width: min(45vw, 53rem); }
 .stage-label { position: absolute; left: max(var(--gutter), var(--wall, 0px)); top: 48%; translate: 0 -50%; width: min(calc(32.5vw - max(var(--gutter), var(--wall, 0px))), 30rem); }
 .stage-bar { transition: opacity var(--dur-med); position: absolute; left: var(--gutter); right: 104px; bottom: 26px; display: flex; align-items: flex-end; gap: 32px; font-size: var(--fs-small); }
 @media (max-height: 700px) { .stage-bar { bottom: 6px; } } /* clear of the dark skirting */
@@ -244,3 +245,130 @@
   .still-hero { grid-template-columns: 1.08fr 1fr; grid-template-rows: auto 1fr; gap: 24px 48px; padding-top: 112px; }
   .still-hero .hero-picture { grid-column: 2; grid-row: 1 / 3; height: auto; aspect-ratio: 1; align-self: center; }
 }
+
+/* ─── Light that follows Dubai ────────────────────────────────────── */
+.theme-switch .theme-live { width: auto; display: inline-flex; align-items: center; gap: 7px; padding: 0 8px; font-size: var(--fs-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 1179px) { .theme-switch .theme-live span { display: none; } .theme-switch .theme-live { width: 44px; justify-content: center; padding: 0; } }
+@media (max-width: 420px) { .theme-switch .theme-live { width: 40px; } }
+.theme-switch button[data-now='true'] { color: var(--text); }
+
+/* ─── Displays: pictures, blueprint, demo ─────────────────────────── */
+.slide-controls { flex-wrap: wrap; row-gap: 10px; }
+.slide-controls .slide-more { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.slide-controls .plan-switch, .slide-controls .btn { width: auto; height: 44px; display: inline-flex; align-items: center; gap: 9px; font-size: var(--fs-small); white-space: nowrap; }
+.slide-controls .plan-switch { border: 0; }
+.slide-controls .plan-switch:hover { background: none; color: var(--text); text-decoration: underline; text-underline-offset: 5px; }
+.plan-switch i { position: relative; width: 38px; height: 22px; border-radius: 11px; border: 1.5px solid currentColor; transition: background-color var(--dur-fast); }
+.plan-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 13px; height: 13px; border-radius: 50%; background: currentColor; transition: transform var(--dur-med) var(--ease-out); }
+.plan-switch[aria-checked='true'] i { background: #173f8f; border-color: #a9c4ff; color: #fff; }
+.plan-switch[aria-checked='true'] i::after { transform: translateX(16px); }
+.stage-slides { font-size: var(--fs-small); }
+
+.plan { container-type: inline-size; color: #fff; }
+.plan-sheet { position: relative; background: #173f8f; }
+.plan .plan-title { font-stretch: 100%; letter-spacing: 0; font-weight: 600; }
+.plan-node { text-align: left; color: #fff; background: #1f4ca6; border: 1.5px solid #a9c4ff; transition: background-color var(--dur-fast), color var(--dur-fast); }
+.plan-node b, .plan-layer-title b { display: block; font-weight: 600; }
+.plan-node span, .plan-layer-title span { color: #cfdfff; }
+.plan-node:hover { background: #2a5cc0; }
+.plan-node[data-seen='true'] { background: #3a68c4; }
+.plan-node[data-on='true'] { background: #fff; color: #0f2f70; }
+.plan-node[data-on='true'] span { color: #2b4a8c; }
+.plan :focus-visible { outline-color: #fff; }
+.plan-follow { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-s); background: #fff; color: #0f2f70; font-weight: 600; }
+.plan-foot .slide-count { color: inherit; }
+
+/* Narrow: the three layers one below the other */
+.plan-sheet { padding: 20px 16px; }
+.plan-wires { display: none; }
+.plan .plan-title { font-size: 1.25rem; }
+.plan-layer { margin-top: 18px; }
+.plan-layer-title { display: flex; flex-wrap: wrap; column-gap: 10px; margin-bottom: 8px; font-size: var(--fs-small); }
+.plan-layer ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
+.plan-node { width: 100%; height: 100%; padding: 10px 12px; font-size: var(--fs-small); line-height: 1.35; overflow-wrap: anywhere; }
+.plan-down { display: block; width: 2px; height: 20px; margin: 10px auto -10px; background: #a9c4ff; }
+.plan-foot { display: grid; gap: 12px; justify-items: start; margin-top: 20px; }
+.plan-foot p { min-height: 4.7em; }
+
+/* Wide: the drawing itself. Sizes are shares of the sheet (1600 units), as in gallery/blueprint.js. */
+@container (min-width: 620px) {
+  .plan-sheet { --u: calc(100cqw / 1600); height: 62.5cqw; padding: 0;
+    background: repeating-linear-gradient(90deg, rgba(214, 228, 255, 0.09) 0 1px, transparent 1px calc(40 * var(--u))), repeating-linear-gradient(0deg, rgba(214, 228, 255, 0.09) 0 1px, transparent 1px calc(40 * var(--u))), #173f8f; }
+  .plan-wires { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .plan-wires path { fill: none; stroke: #a9c4ff; stroke-width: 2.5; }
+  .plan-wires path[data-on='true'] { stroke: #fff; stroke-width: 7; stroke-dasharray: 1; animation: plan-run 700ms var(--ease-out); }
+  .plan .plan-title { position: absolute; left: 4%; top: calc(78 * var(--u)); translate: 0 -50%; font-size: calc(44 * var(--u)); line-height: 1; }
+  .plan-layer { margin: 0; }
+  .plan-layer-title { position: absolute; left: var(--x); top: calc(143 * var(--u)); display: block; margin: 0; line-height: 1; }
+  .plan-layer-title b { font-size: calc(30 * var(--u)); line-height: calc(38 * var(--u)); }
+  .plan-layer-title span { font-size: calc(22 * var(--u)); line-height: calc(30 * var(--u)); }
+  .plan-layer ul { display: block; }
+  .plan-layer li { position: absolute; left: var(--x); top: var(--y); width: 25%; height: calc(118 * var(--u)); }
+  .plan-node { display: flex; flex-direction: column; justify-content: center; padding: 0 calc(23 * var(--u)); border-width: max(1px, calc(2.5 * var(--u))); font-size: calc(22 * var(--u)); line-height: calc(35 * var(--u)); white-space: nowrap; }
+  .plan-node b { font-size: calc(28 * var(--u)); }
+  .plan-down { display: none; }
+  .plan-foot { position: absolute; inset: auto 4% calc(40 * var(--u)); display: flex; align-items: center; gap: 20px; margin: 0; font-size: clamp(14px, calc(26 * var(--u)), 20px); line-height: 1.4; }
+  .plan-foot p { min-height: 0; max-width: 46em; }
+}
+@keyframes plan-run { from { stroke-dashoffset: 1; } }
+
+/* Over the wall display. The 3D sheet unrolls first, then this one takes its place. */
+.stage-plan { position: absolute; opacity: 0; visibility: hidden; overflow: hidden; transition: opacity 160ms, visibility 0s 160ms; }
+.stage-plan[data-on='true'] { opacity: 1; visibility: visible; transition: opacity 260ms 720ms, visibility 0s 720ms; }
+.stage-layer:not([data-on='true']) .stage-plan { visibility: hidden; }
+.stage-plan .plan, .stage-plan .plan-sheet { height: 100%; }
+
+.demo { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100%; max-width: none; height: 100svh; max-height: none; background: #17171a; color: #fff; }
+.demo[open] { display: flex; flex-direction: column; }
+.demo::backdrop { background: rgba(10, 10, 12, 0.5); }
+.demo-screen { flex: 1; min-height: 0; background: #fff; }
+.demo-wait { display: grid; place-items: center; height: 100%; color: #3c3a36; }
+.demo-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 16px; font-size: var(--fs-small); line-height: 1.4; }
+.demo-foot .btn { flex: none; background: #fff; border-color: #fff; color: #17171a; }
+.demo[data-hall='true'] { background: none; overflow: visible; animation: demo-on 300ms ease-out; }
+.demo[data-hall='true']::backdrop { background: none; }
+.demo[data-hall='true'] .demo-screen { position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h); }
+.demo[data-hall='true'] .demo-foot { position: absolute; left: var(--l); width: var(--w); top: calc(var(--t) + var(--h) + 18px); padding: 8px 8px 8px 16px; background: #17171a; }
+@keyframes demo-on { from { opacity: 0; } }
+:root[data-demo='open'] { overflow: hidden; scrollbar-gutter: stable; }
+.exhibition .stage-layer > * { transition: opacity var(--dur-med); }
+:root[data-demo='open'] .exhibition .stage-layer > *, :root[data-demo='open'] .exhibition .stage-bar, :root[data-demo='open'] .guide[data-hall='true'] { opacity: 0; }
+
+/* ─── The guide ───────────────────────────────────────────────────── */
+.guide { position: fixed; z-index: 45; outline: none; color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 18px 40px -18px var(--frame-shadow); padding: 14px 16px 16px;
+  left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+.guide header { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: var(--fs-small); }
+.guide header p { flex: 1; }
+.guide-icon { width: 40px; height: 40px; margin: -4px -6px -4px 0; display: grid; place-items: center; border-radius: var(--radius-s); color: var(--text); }
+.guide-icon:hover { background: var(--surface-2); }
+.guide-say { margin: 8px 0 14px; font-size: var(--fs-body); line-height: 1.5; animation: guide-say 320ms var(--ease-out); max-height: 34svh; overflow-y: auto; }
+@keyframes guide-say { from { opacity: 0; transform: translateY(6px); } }
+.guide-steps { display: flex; gap: 8px; }
+.guide-steps .btn:disabled { opacity: 0.4; }
+.guide-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.guide-choices button { min-height: 38px; padding: 0 12px; border: 1px solid var(--line-3); border-radius: var(--radius-s); font-size: var(--fs-small); }
+.guide-choices button:hover { border-color: var(--accent); color: var(--accent); }
+.guide-ask { display: flex; margin-top: 12px; border: 1px solid var(--line-3); border-radius: var(--radius-s); background: var(--bg); }
+.guide-ask:focus-within { border-color: var(--accent); }
+.guide-ask input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; background: none; font-size: 16px; outline: none; }
+.guide-ask input::placeholder { color: var(--text-3); }
+.guide-ask button { width: 42px; display: grid; place-items: center; }
+.guide-ask button:disabled { opacity: 0.4; }
+.guide-bar { height: 3px; margin-top: 10px; background: var(--line-2); }
+.guide-bar i { display: block; height: 100%; background: var(--accent); transform: scaleX(var(--done, 0)); transform-origin: left; transition: transform 100ms linear; }
+:root[data-guide='on'] .chat-dock, :root[data-demo='open'] .chat-dock { display: none; }
+@media (min-width: 720px) { .guide { left: var(--gutter); right: auto; bottom: 24px; width: 25rem; } }
+/* In the hall it is a speech bubble: the assistant stands right below it */
+.guide[data-hall='true'] { left: var(--gutter); right: auto; bottom: auto; top: 88px; width: min(calc(32.5vw - var(--gutter)), 27rem); }
+.guide[data-hall='true']::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 18px; height: 18px; rotate: 45deg; background: inherit; border: inherit; border-width: 0 1px 1px 0; }
+@media (max-height: 820px) { /* keep the assistant's face in view */
+  .guide[data-hall='true'] { top: 72px; padding: 10px 14px 12px; }
+  .guide[data-hall='true'] .guide-say { margin: 4px 0 10px; font-size: var(--fs-small); }
+  .guide[data-hall='true'] .guide-choices { margin-bottom: 8px; gap: 6px; }
+  .guide[data-hall='true'] .guide-ask { margin-top: 8px; }
+}
+.exhibition[data-guided='true'] .stage-label { display: none; }
+.exhibition[data-guided='true'] .stage-bar { left: 34.5vw; right: var(--gutter); }
+
+.chat-go { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; min-height: 32px; font-weight: 600; color: var(--a1); text-align: left; }
+.chat-go:hover { text-decoration: underline; text-underline-offset: 4px; }

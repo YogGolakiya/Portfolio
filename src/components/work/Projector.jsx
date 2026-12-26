@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import ProjectWall from './Wall'
+import ProjectWall, { Wall } from './Wall'
 import SlideControls from './SlideControls'
+import Blueprint from './Blueprint'
+import { stepSlide, useHall } from '../../lib/hall'
 import { Link } from '../../lib/router'
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -12,9 +14,11 @@ const load = slide => Promise.all(slide.shots.flatMap(files).map(src => { const 
 
 /** The display outside the 3D hall. The light goes down, the picture is changed, and it comes back into focus. */
 export default function Projector({ project, sizes }) {
-  const [index, setIndex] = useState(0)
+  const target = useHall(s => s.slides[project.id])
+  const plan = useHall(s => !!s.plans[project.id])
+  const [index, setIndex] = useState(target)
   const wall = useRef(null)
-  const wanted = useRef(0)
+  const wanted = useRef(target)
   const busy = useRef(false)
   const start = useRef(null)
   const alive = useRef(true)
@@ -27,7 +31,7 @@ export default function Projector({ project, sizes }) {
     let shown = index
     while (alive.current && shown !== wanted.current) {
       const next = wanted.current
-      const pictures = () => [...wall.current.querySelectorAll('img')]
+      const pictures = () => [...(wall.current?.querySelectorAll('img') ?? [])]
       const ready = load(project.slides[next])
       if (reduced()) { await ready } else {
         await Promise.all([ready, ...pictures().map(el => el.animate(
@@ -49,7 +53,7 @@ export default function Projector({ project, sizes }) {
     busy.current = false
   }
 
-  const step = by => go((wanted.current + by + project.slides.length) % project.slides.length)
+  useEffect(() => { if (target !== wanted.current) go(target) }, [target]) // the arrows, a swipe or the guide
   const onTouchStart = e => { start.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null }
   const onTouchEnd = e => {
     if (!start.current) return
@@ -57,15 +61,16 @@ export default function Projector({ project, sizes }) {
     start.current = null
     if (Math.abs(x) < SWIPE || Math.abs(x) < Math.abs(y) * 1.5) return
     if (e.cancelable) e.preventDefault() // a swipe is not a tap on the link
-    step(x < 0 ? 1 : -1)
+    stepSlide(project, x < 0 ? 1 : -1)
   }
 
   return (
     <div>
-      <Link ref={wall} to={`/projects/${project.id}`} tabIndex={-1} aria-hidden="true" draggable={false} className="block touch-pan-y" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      {plan && <Wall><Blueprint project={project} className="framed" /></Wall>}
+      <Link ref={wall} hidden={plan} to={`/projects/${project.id}`} tabIndex={-1} aria-hidden="true" draggable={false} className={plan ? 'hidden' : 'block touch-pan-y'} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <ProjectWall project={project} slide={index} sizes={sizes} />
       </Link>
-      <SlideControls project={project} index={index} onStep={step} className="mt-4" />
+      <SlideControls project={project} className="mt-4" />
     </div>
   )
 }

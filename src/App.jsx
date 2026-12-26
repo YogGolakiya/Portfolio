@@ -7,6 +7,8 @@ import Nav from './components/layout/Nav'
 import Footer from './components/sections/Footer'
 import Home from './pages/Home'
 import ProjectPage from './pages/ProjectPage'
+import Guide from './components/gallery/Guide'
+import DemoDialog from './components/work/DemoDialog'
 
 const AiChat = lazy(() => import('./components/ui/AiChat'))
 
@@ -69,6 +71,8 @@ export default function App() {
           : <NotFound />}
       </main>
       <Footer />
+      {isHome && <Guide gallery={gallery} />}
+      <DemoDialog inHall={isHome && gallery} />
       <Suspense fallback={null}><AiChat /></Suspense>
     </>
   )

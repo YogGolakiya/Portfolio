@@ -15,26 +15,28 @@ window.addEventListener('popstate', e => {
   window.dispatchEvent(new Event('scroll'))
 })
 
-export function navigate(to) {
+/** `focus: false` keeps the keyboard where it is, for moves the visitor makes with a control that stays on screen. */
+export function navigate(to, { focus = true } = {}) {
   const url = new URL(to, window.location.origin)
   const samePage = url.pathname === window.location.pathname
-  if (samePage && url.hash === window.location.hash) { scrollToTarget(url.hash); return }
+  if (samePage && url.hash === window.location.hash) { scrollToTarget(url.hash, true, focus); return }
   // Remember where the visitor was, so Back returns to the same spot
   window.history.replaceState({ y: window.scrollY }, '')
   shownPath = url.pathname
   window.history.pushState(null, '', url)
   // Commit the new page first so the scroll target exists
   flushSync(notify)
-  scrollToTarget(url.hash, samePage)
+  scrollToTarget(url.hash, samePage, focus)
 }
 
-function scrollToTarget(hash, smooth = true) {
+function scrollToTarget(hash, smooth = true, focus = true) {
   const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const behavior = smooth && !reduced ? 'smooth' : 'instant'
   if (target) target.scrollIntoView({ behavior })
   else window.scrollTo({ top: 0, behavior })
 
+  if (!focus) return
   // Move keyboard and screen-reader focus with the page
   const focusEl = target ?? document.getElementById('main')
   if (focusEl) {

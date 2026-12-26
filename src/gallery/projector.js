@@ -1,4 +1,4 @@
-import { AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CircleGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, ShaderMaterial, Texture, Vector2, Vector3 } from 'three'
+import { AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CircleGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Texture, Vector2, Vector3 } from 'three'
 
 // A display works like a projector: the lamp goes down, the slide is changed in the dark,
 // and the next picture comes into focus. The hall's floor reflects it on the way.
@@ -8,8 +8,9 @@ const STAGGER = 0.07        // between phones on one wall
 
 const vertex = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
 const fragment = /* glsl */`
-uniform sampler2D map; uniform float lamp, soft, level; varying vec2 vUv;
+uniform sampler2D map; uniform float lamp, soft, level, reveal; varying vec2 vUv;
 void main() {
+  if (vUv.y < 1. - reveal) discard;
   vec2 uv = (vUv - .5) * (1. - .02 * soft) + .5;
   vec3 c = texture2D(map, uv, soft * 5.).rgb;
   c = c * (1. + .2 * soft) * lamp + .012;
@@ -27,7 +28,7 @@ export class Screen {
     this.t = null // seconds into the change, or null at rest
     this.material = new ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment,
-      uniforms: { map: { value: new Texture() }, lamp: { value: 1 }, soft: { value: 0 }, level: { value: 1 } },
+      uniforms: { map: { value: new Texture() }, lamp: { value: 1 }, soft: { value: 0 }, level: { value: 1 }, reveal: { value: 1 } },
     })
   }
 
@@ -71,6 +72,33 @@ export class Screen {
     u.lamp.value = MathUtils.smoothstep(x, 0, 0.55)
     u.soft.value = 1 - MathUtils.smoothstep(x, 0.15, 1)
     if (x === 1) this.t = null
+    return true
+  }
+}
+
+const UNROLL = 0.6 // seconds
+
+/** The blueprint of a project: a sheet that unrolls over the display from the top. */
+export class Sheet extends Mesh {
+  constructor({ w, h }, draw) {
+    const screen = new Screen([draw], fn => fn(), 0)
+    super(new PlaneGeometry(w, h), screen.material)
+    this.screen = screen
+    this.position.z = 0.118
+    this.visible = false
+    this.at = this.to = 0
+  }
+
+  unroll(on) {
+    if (!on) { this.to = 0; return Promise.resolve() }
+    return this.screen.set(0).then(() => { this.to = 1 })
+  }
+
+  update(dt) {
+    if (this.at === this.to) return false
+    this.at = MathUtils.clamp(this.at + Math.sign(this.to - this.at) * dt / UNROLL, 0, 1)
+    this.visible = this.at > 0
+    this.material.uniforms.reveal.value = MathUtils.smootherstep(this.at, 0, 1)
     return true
   }
 }
