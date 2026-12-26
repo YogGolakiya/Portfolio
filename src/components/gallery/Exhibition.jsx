@@ -13,6 +13,7 @@ import { arrivedAt, onTakeOver } from '../../lib/guide'
 import Blueprint from '../work/Blueprint'
 import SlideControls from '../work/SlideControls'
 import { Link } from '../../lib/router'
+import { firstTime } from '../../lib/visit'
 import { getTheme, onThemeTransition, THEMES } from '../../lib/theme'
 
 const top = i => `${i * STEP_VH}svh`
@@ -38,6 +39,7 @@ export default function Exhibition({ onUnavailable, onList }) {
   const touch = useRef(null)
   const clicks = useRef({ n: 0, last: 0 })
   const [ready, setReady] = useState(false)
+  const [suiting, setSuiting] = useState(false)
   const slides = useHall(s => s.slides)
   const plans = useHall(s => s.plans)
   const guided = useHall(s => !!s.guide)
@@ -161,8 +163,21 @@ export default function Exhibition({ onUnavailable, onList }) {
       follow()
       try { await e.load(getTheme()) } catch (err) { console.warn('The 3D gallery could not load.', err); if (live) onUnavailable(); return }
       if (!live) return
+      // Once per visit the suit comes together first. Any click, key or scroll puts it together at once.
+      const enter = !returning && window.scrollY < 40 && !getHall().guide && firstTime()
       setReady(true)
-      if (!returning) setTimeout(() => { e.figure.greet(); e.invalidate() }, 500)
+      if (enter) {
+        const skip = () => e.skipArrival()
+        const events = ['pointerdown', 'keydown', 'wheel']
+        events.forEach(t => window.addEventListener(t, skip, { passive: true }))
+        setSuiting(true)
+        e.arrive().then(() => {
+          events.forEach(t => window.removeEventListener(t, skip))
+          setSuiting(false)
+          e.figure.greet()
+          e.invalidate()
+        })
+      } else if (!returning) setTimeout(() => { e.figure.greet(); e.invalidate() }, 500)
       // Fetch the other lights quietly, so the switch responds at once
       const idle = window.requestIdleCallback ?? (fn => setTimeout(fn, 1500))
       idle(async () => { for (const t of THEMES) if (live) await e.loadLight(t).catch(() => {}) })
@@ -192,7 +207,8 @@ export default function Exhibition({ onUnavailable, onList }) {
 
       <div className="stage">
         <div ref={host} className="stage-canvas" data-ready={ready} />
-        <button ref={touch} type="button" hidden className="stage-figure" aria-label="Say hello to the assistant" onClick={poke} />
+        <button ref={touch} type="button" hidden className="stage-figure" aria-label="Say hello to YOG-1, the assistant" onClick={poke} />
+        {suiting && <button type="button" className="link-ext stage-skip" onClick={() => engine.current?.skipArrival()}>Skip intro</button>}
 
         <div ref={el => { layers.current[0] = el }} className="stage-layer">
           <div className="stage-hero"><HeroHead /><div className="mt-6"><HeroBody /></div></div>

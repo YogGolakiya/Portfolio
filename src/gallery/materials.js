@@ -1,6 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
 
-// The surfaces of the hall. The assistant has its own (porcelain.js).
+// The surfaces of the hall. The assistant has its own (suit.js).
 const SURFACE = 0, FLOOR = 1, METAL = 2
 
 const vertex = /* glsl */`

@@ -423,3 +423,4 @@ a:focus-visible > .logo, a:focus-visible > .goodbye > .logo { --logo-eyes: #ffe6
 /* The assistant in the hall answers a click. The button follows it on screen, under the texts. */
 .stage-figure { position: absolute; cursor: pointer; border-radius: 40px; outline-offset: -4px; }
 .stage-figure[hidden] { display: none; }
+.stage-skip { position: absolute; right: 100px; bottom: 32px; z-index: 3; }

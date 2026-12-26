@@ -1,22 +1,34 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { firstTime } from '../../lib/visit'
 import { useTheme } from '../../lib/theme'
 
-/** The assistant for phones and for browsers without 3D: a short film that waves once, then rests on a still. */
+const DRESSED = 4.1 // seconds into the film: the suit is complete, and the wave begins
+
+/** The assistant for phones and for browsers without 3D: a short film in which the suit comes together and waves. */
 export default function WavingPicture({ still }) {
   const theme = useTheme()
   const video = useRef(null)
+  const [entrance, setEntrance] = useState(() => !still && firstTime()) // once per visit
   const poster = `/gallery/hero-${theme}.webp`
-  const alt = 'A white AI assistant with a friendly face, waving in the gallery hall'
+  const alt = 'YOG-1, an assistant in a slim ceramic suit with a smiling glass visor, waving in the gallery hall'
 
   useEffect(() => {
+    if (still) return
+    const v = video.current
+    if (!entrance) v.currentTime = DRESSED
     // Some phones block autoplay to save power. The still stays in place then.
-    if (!still) video.current?.play().catch(() => {})
+    v.play().catch(() => setEntrance(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- another light starts another film, a finished entrance does not
   }, [still, theme])
+
+  // A tap skips the entrance, and afterwards asks for another wave
+  const wave = () => { const v = video.current; v.currentTime = DRESSED; v.play().catch(() => {}) }
 
   if (still) return <div className="hero-picture"><img src={poster} width="1080" height="1080" alt={alt} /></div>
   return (
-    <button type="button" className="hero-picture" aria-label="Ask the assistant to wave again" onClick={() => { const v = video.current; v.currentTime = 0; v.play().catch(() => {}) }}>
-      <video key={theme} ref={video} src={`/gallery/wave-${theme}.mp4`} poster={poster} width="1080" height="1080" muted playsInline autoPlay preload="auto" aria-hidden="true" />
+    <button type="button" className="hero-picture" aria-label="Ask the assistant to wave again" onClick={wave}>
+      <video key={theme} ref={video} src={`/gallery/wave-${theme}.mp4`} poster={entrance ? `/gallery/hall-${theme}.webp` : poster} width="1080" height="1080"
+        muted playsInline autoPlay preload="auto" aria-hidden="true" onTimeUpdate={e => { if (entrance && e.currentTarget.currentTime > DRESSED) setEntrance(false) }} />
     </button>
   )
 }

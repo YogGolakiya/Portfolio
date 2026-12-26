@@ -1,12 +1,13 @@
 import {
-  CanvasTexture, Color, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
+  BufferAttribute, CanvasTexture, Color, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
   PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createMaterials } from './materials'
+import { Arrival } from './arrival'
 import { Figure } from './figure'
-import { createPorcelain } from './porcelain'
+import { createSuit } from './suit'
 import { Projector, Screen, Sheet } from './projector'
 import { drawBlueprint } from './blueprint'
 import { CareerPath } from './career'
@@ -69,7 +70,7 @@ class Engine {
     this.visible = false
     this.raf = 0
     Object.assign(this, createMaterials({ mirror: this.mirror.texture, anisotropy: renderer.capabilities.getMaxAnisotropy() }))
-    this.porcelain = createPorcelain(this.shared, renderer.capabilities.getMaxAnisotropy())
+    this.suit = createSuit(this.shared, renderer.capabilities.getMaxAnisotropy())
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onLost?.() })
   }
 
@@ -89,16 +90,28 @@ class Engine {
   loadModel() {
     return (this.model ??= (async () => {
       const files = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-      const [hall, figure] = await Promise.all(['hall', 'figure'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)))
+      const [hall, figure, outline] = await Promise.all([...['hall', 'figure'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)), fetch('/gallery/outline.json').then(r => r.json())])
       this.scene.add(hall, figure)
       this.scene.traverse(o => {
         if (!o.isMesh) return
-        const [part, joint] = o.name.split('_'), own = this.porcelain.materials
-        o.material = part === 'porc' && (joint === '0' || joint === '8') ? own.panels : own[part] ?? this.materials[part]
+        const [part, joint] = o.name.split('_'), own = this.suit.materials
+        o.material = part === 'porc' && joint === '8' ? own.chest : own[part] ?? this.materials[part]
+      })
+      // The file stores positions as small whole numbers. The suit's shaders need metres
+      figure.traverse(o => {
+        if (!o.isMesh) return
+        const p = o.geometry.getAttribute('position'), metres = new BufferAttribute(new Float32Array(p.count * 3), 3), v = new Vector3()
+        o.updateMatrix()
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrix); metres.setXYZ(i, v.x, v.y, v.z) }
+        o.geometry.setAttribute('position', metres)
+        o.geometry.computeBoundingSphere()
+        o.position.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix()
+        o.frustumCulled = false // while the suit comes together its plates are elsewhere
       })
       this.floor = hall.getObjectByName('floor')
-      this.figure = new Figure(figure, this.porcelain.face)
-      this.scene.add(this.footing = footing())
+      this.figure = new Figure(figure, this.suit.face)
+      this.arrival = new Arrival(this.figure, this.suit, outline)
+      this.scene.add(this.arrival.line, this.footing = footing())
       await document.fonts?.load('600 330px Archivo').catch(() => {}) // the years on the floor use the site's typeface
       this.scene.add(this.career = new CareerPath(this.renderer.capabilities.getMaxAnisotropy()))
       // The first display must be there on arrival. The rest follow without holding up the hero.
@@ -169,6 +182,11 @@ class Engine {
   act(name) { this.figure?.do(name); this.invalidate() }
   feel(mood, seconds) { this.figure?.feel(mood, seconds); this.invalidate() }
 
+  /** The suit comes together in the hero. Resolves when it stands. */
+  arrive() { return new Promise(done => { this.arrival.start(new Vector3(...this.path.views[0]), done); this.invalidate() }) }
+  /** Put the suit together at once. */
+  skipArrival() { this.arrival?.skip(); this.invalidate() }
+
   /** Walk up to a display until it fills the window, or step back with `null`. Resolves on arrival. */
   approach(index) {
     this.near.done?.()
@@ -193,7 +211,7 @@ class Engine {
         t.minFilter = t.magFilter = LinearFilter
         this.renderer.initTexture(t)
       }))
-      this.porcelain.addLight(theme, maps.env, peaks.env)
+      this.suit.addLight(theme, maps.env, peaks.env)
       return this.lights[theme] = { maps, peaks }
     })().catch(e => { delete this.loaded[theme]; throw e }))
   }
@@ -215,7 +233,7 @@ class Engine {
     this.renderer.toneMappingExposure = MathUtils.lerp(a.exposure, b.exposure, v)
     this.displays.flat().forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
     this.sheets.forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
-    this.porcelain.setLight(this.from, this.to, v)
+    this.suit.setLight(this.from, this.to, v)
     this.career?.setLight(a.line, b.line, v)
     this.projectors.forEach(p => { p.strength = MathUtils.lerp(a.beam, b.beam, v) })
   }
@@ -343,7 +361,8 @@ class Engine {
   walk(pos, dt) {
     const { figure } = this
     if (!figure) return false
-    let moving = false
+    if (this.arrival.playing && (pos > 0.3 || this.guiding)) this.arrival.skip()
+    let moving = this.arrival.update(dt)
     const want = this.guiding ? 1 : 0
     if (this.here !== want) {
       this.here = MathUtils.clamp(this.here + Math.sign(want - this.here) * dt / JOIN_SECONDS, 0, 1)
@@ -409,7 +428,7 @@ class Engine {
     const { figure, camera, w, h } = this
     if (!figure || !this.ready || (this.path && settle(this.progress) >= 0.5 && !figure.place)) return null
     const at = (x, y, z) => figure.j[0].localToWorld(new Vector3(x, y, z)).project(camera)
-    const feet = at(0, 0, 0), top = at(0, 1.9, 0), face = at(0, 1.712, 0)
+    const feet = at(0, 0, 0), top = at(0, 1.85, 0), face = at(0, 1.665, 0)
     if (feet.z > 1 || top.z > 1 || Math.abs(face.x) > 1.05) return null
     const px = v => (v * 0.5 + 0.5) * w, py = v => (0.5 - v * 0.5) * h
     const height = py(feet.y) - py(top.y), width = height * 0.34

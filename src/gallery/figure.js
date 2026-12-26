@@ -1,12 +1,13 @@
 import { MathUtils, Quaternion, Vector3 } from 'three'
 
-// The assistant is made of rigid parts on pivots, like an architect's jointed scale figure (model: build.py).
+// YOG-1, the assistant in its suit, is made of rigid parts on pivots (model: build.py).
 // The model is built with its arm raised; the resting pose is worked out here.
-//   j0 base, j8 waist, j1 head, j2 j3 j4 shoulder elbow wrist (the arm that waves), j5 j6 j7 the other arm
+//   j0 the floor under it, j15 hips, j8 waist, j1 head, j2 j3 j4 shoulder elbow wrist (the arm that waves), j5 j6 j7 the other arm,
+//   j9 j10 j11 and j12 j13 j14 hip knee ankle of each leg
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1)
 const v = (x, y, z) => new Vector3(x, y, z).normalize()
 const RAISED = { upper: v(0.17, -0.205, 0.045), fore: v(0.085, 0.245, 0.08) }
-const REST = { upper: v(0.075, -0.26, -0.02), fore: v(-0.012, -0.245, 0.075) }
+const REST = { upper: v(0.085, -0.255, -0.03), fore: v(-0.004, -0.245, 0.07) }
 const BEND = MathUtils.degToRad(150)
 
 const shoulderRest = new Quaternion().setFromUnitVectors(RAISED.upper, REST.upper)
@@ -22,6 +23,11 @@ const elbowPoint = new Quaternion().setFromUnitVectors(RAISED.fore, POINT.fore.c
 const ease = x => { const t = MathUtils.clamp(x, 0, 1); return t * t * (3 - 2 * t) }
 const between = (t, a, b, c, d) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)))
 const q = new Quaternion(), q2 = new Quaternion(), identity = new Quaternion()
+const ankleAt = new Vector3(), hipAt = new Vector3(), kneeAt = new Vector3(), way = new Vector3(), pole = new Vector3(), tmp = new Vector3()
+const thigh = new Quaternion(), shin = new Quaternion(), foot = new Quaternion()
+const STRIDE = 0.68   // metres from one step of a foot to its next touch down
+const PLANTED = 0.6   // the share of a step that a foot spends on the floor
+const FASTEST = 2.1   // steps of one foot per second. Beyond that the feet no longer keep up with a quick scroll
 
 // What the face shows in each mood. `tilt` and `nod` move the head, `side` and `up` the eyes.
 const CALM = { arc: 0, wide: 0, smile: 1, laugh: 0, oh: 0, curious: 0, think: 0, tilt: 0, nod: 0, side: 0, up: 0 }
@@ -51,11 +57,23 @@ const ACTS = {
 
 export class Figure {
   constructor(scene, face) {
-    this.j = Array.from({ length: 9 }, (_, i) => scene.getObjectByName(`j${i}`))
+    this.j = Array.from({ length: 16 }, (_, i) => scene.getObjectByName(`j${i}`))
     this.face = face
+    this.hips = this.j[15].position.clone()
+    this.legs = [[9, 10, 11], [12, 13, 14]].map(([a, b, c], i) => {
+      const [hip, knee, ankle] = [this.j[a], this.j[b], this.j[c]]
+      return {
+        hip, knee, ankle, side: i ? -1 : 1, upper: knee.position.length(), lower: ankle.position.length(),
+        thigh: knee.position.clone().normalize(), shin: ankle.position.clone().normalize(),
+        rest: hip.position.clone().add(knee.position).add(ankle.position).add(this.hips),
+      }
+    })
+    this.other = this.j[5].quaternion.clone()
+    this.step = 0     // where in a step it is, 0 to 1
+    this.gait = 0     // 0 standing, 1 walking
+    this.was = null
     this.base = this.j[0].rotation.y
     this.home = this.j[0].position.clone()
-    this.waist = this.j[8].position.y
     this.place = null // { x, z, yaw } while it walks with the visitor
     this.act = null   // { name, t }
     this.mood = { name: 'calm', left: 0 }
@@ -91,13 +109,76 @@ export class Figure {
       elbow.quaternion.slerp(elbowPoint, point)
       wrist.quaternion.slerp(q.setFromAxisAngle(Z, -0.35), point)
     }
-    const p = this.place
+    const p = this.place, g = this.gait, beat = this.step * Math.PI * 2
+    const [,, , , , other, otherElbow] = this.j, hips = this.j[15]
+    // The arms swing against the legs
+    const swingArm = Math.sin(beat) * 0.42 * g
+    shoulder.quaternion.premultiply(q.setFromAxisAngle(X, swingArm * (1 - raise) * (1 - point)))
+    elbow.quaternion.multiply(q.setFromAxisAngle(X, -0.22 * g * (1 - raise) * (1 - point)))
+    other.quaternion.copy(this.other).premultiply(q.setFromAxisAngle(X, -swingArm))
+    otherElbow.quaternion.setFromAxisAngle(X, -0.3 * g)
+
     body.position.set(p ? p.x : this.home.x, this.home.y, p ? p.z : this.home.z)
     body.rotation.y = (p ? p.yaw : this.base) + turn + point * 0.16
-    chest.position.y = this.waist + bob
-    chest.rotation.set(bend, look.x * 0.1, roll, 'YXZ')
-    head.quaternion.setFromAxisAngle(Y, look.x * 0.42 - turn * 0.5 + point * 0.5).multiply(q.setFromAxisAngle(X, look.y * 0.2 + nod + now.nod - bend * 0.35))
+    // Standing, the weight rests on one leg. Walking, the hips rise and fall with every step
+    const ease_ = 1 - g
+    hips.position.set(this.hips.x + 0.012 * ease_ + Math.cos(beat) * 0.012 * g, this.hips.y - 0.006 * ease_ + bob - g * (0.017 + 0.012 * Math.cos(beat * 2)), this.hips.z - bend * 0.10)
+    hips.rotation.set(0.03 * g + bend * 0.25, Math.sin(beat) * 0.10 * g, 0.018 * ease_, 'YXZ')
+    this.stand(turn)
+    chest.rotation.set(bend * 0.8 + 0.03 * g, look.x * 0.1 - Math.sin(beat) * 0.17 * g, roll - 0.026 * ease_, 'YXZ')
+    head.quaternion.setFromAxisAngle(Y, look.x * 0.42 - turn * 0.5 + point * 0.5 + Math.sin(beat) * 0.07 * g).multiply(q.setFromAxisAngle(X, look.y * 0.2 + nod + now.nod - bend * 0.35 - 0.05 * g))
     head.quaternion.multiply(q2.setFromAxisAngle(Z, now.tilt - 0.07 * raise - roll * 0.6))
+  }
+
+  /** Put each foot where it belongs and bend the leg to reach it. */
+  stand(turn) {
+    const hips = this.j[15], g = this.gait
+    for (const leg of this.legs) {
+      // The foot: planted and sliding back under the body, or lifted and swinging forward
+      const t = (this.step + (leg.side > 0 ? 0 : 0.5)) % 1, reach = STRIDE * PLANTED / 2
+      let z, lift = 0, pitch
+      if (t < PLANTED) {
+        const k = t / PLANTED
+        z = reach * (1 - 2 * k)
+        pitch = -0.28 * (1 - ease(k / 0.18)) + 0.42 * ease((k - 0.62) / 0.38)
+        lift = 0.052 * ease((k - 0.62) / 0.38)
+      } else {
+        const k = (t - PLANTED) / (1 - PLANTED)
+        z = reach * (2 * ease(k) - 1)
+        pitch = MathUtils.lerp(0.42, -0.28, ease(k * 1.25))
+        lift = 0.052 * (1 - k) + 0.085 * Math.sin(Math.PI * k)
+      }
+      const calm = 1 - g, a = leg.rest
+      ankleAt.set(a.x + leg.side * (0.022 * calm - 0.03 * g), a.y + lift * g, a.z + z * g + (leg.side > 0 ? 0.045 : -0.02) * calm)
+      const yaw = leg.side * 0.2 * calm - turn * calm
+      ankleAt.applyAxisAngle(Y, -turn * calm) // turning the body does not turn the feet
+      hipAt.copy(leg.hip.position).applyQuaternion(hips.quaternion).add(hips.position)
+      way.subVectors(ankleAt, hipAt)
+      const far = Math.min(way.length(), (leg.upper + leg.lower) * 0.9995)
+      way.normalize()
+      // The knee points forward, a little outwards while standing
+      const cos = (leg.upper ** 2 + far ** 2 - leg.lower ** 2) / (2 * leg.upper * far), along = leg.upper * cos, out = leg.upper * Math.sqrt(Math.max(0, 1 - cos * cos))
+      pole.set(Math.sin(yaw), 0, Math.cos(yaw))
+      pole.addScaledVector(way, -pole.dot(way)).normalize()
+      kneeAt.copy(way).multiplyScalar(along).addScaledVector(pole, out)
+      thigh.setFromUnitVectors(leg.thigh, tmp.copy(kneeAt).normalize())
+      shin.setFromUnitVectors(leg.shin, tmp.copy(way).multiplyScalar(far).sub(kneeAt).normalize())
+      foot.setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(X, pitch * g))
+      leg.hip.quaternion.copy(q.copy(hips.quaternion).invert()).multiply(thigh)
+      leg.knee.quaternion.copy(q.copy(thigh).invert()).multiply(shin)
+      leg.ankle.quaternion.copy(q.copy(shin).invert()).multiply(foot)
+    }
+  }
+
+  /** Walk as far as the body has moved. Returns true while the legs move. */
+  stride(dt) {
+    const p = this.place, w = this.was
+    this.was = p ? { x: p.x, z: p.z } : null
+    const speed = p && w && dt > 0 ? Math.hypot(p.x - w.x, p.z - w.z) / dt / this.j[0].scale.x : 0
+    this.gait = MathUtils.damp(this.gait, MathUtils.smoothstep(speed, 0.05, 0.7), speed > 0.05 ? 9 : 6, dt)
+    if (this.gait < 0.004) { this.gait = 0; this.step = 0; return false }
+    this.step = (this.step + Math.min(Math.max(speed, 0.35) / STRIDE, FASTEST) * dt) % 1
+    return true
   }
 
   show(blink) {
@@ -134,6 +215,7 @@ export class Figure {
       if (this.lid > 0.18) this.lid = null
       moving = true
     }
+    if (this.stride(dt)) moving = true
     this.pose(move)
     this.show(blink)
     return moving
