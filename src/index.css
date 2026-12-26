@@ -203,6 +203,8 @@
 /* The assistant for phones, reduced motion and browsers without 3D */
 .hero-picture { display: block; overflow: hidden; border-radius: var(--radius-l); background: var(--stage); }
 .hero-picture img, .hero-picture video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.hero-picture video { transition: object-position 1.7s cubic-bezier(.6, 0, .3, 1); }
+.hero-picture video[data-low="true"] { object-position: 50% 92%; }
 
 /* The face in the logo: five seconds of rest, then a glance to each side and a smile.
    It stands still for visitors who prefer reduced motion. */

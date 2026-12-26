@@ -1,6 +1,7 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three'
 
 // The surfaces of the hall. The assistant has its own (suit.js).
+const FLOOR_PLAN = [-22, -6.001, 76, 19.002] // x, z, width and depth of the floor, which its light covers exactly
 const SURFACE = 0, FLOOR = 1, METAL = 2
 
 const vertex = /* glsl */`
@@ -17,7 +18,7 @@ void main() {
 const fragment = /* glsl */`
 uniform sampler2D lightA, lightB, envA, envB, mirror, grain;
 uniform float peakA, peakB, envPeakA, envPeakB, blend, grainAmount, grainScale;
-uniform vec2 texel; uniform vec3 colourA, colourB; uniform float glossA, glossB;
+uniform vec4 hole, empty; uniform vec2 texel; uniform vec3 colourA, colourB; uniform float glossA, glossB;
 varying vec2 vUv; varying vec3 vP, vN; varying vec4 vC;
 
 vec4 cubic(float v) { vec4 n = vec4(1., 2., 3., 4.) - v; vec4 s = n * n * n; float x = s.x, y = s.y - 4. * s.x, z = s.z - 4. * s.y + 6. * s.x; return vec4(x, y, z, 6. - x - y - z) / 6.; }
@@ -28,12 +29,28 @@ vec3 smoothSample(sampler2D map, vec2 uv) {
   float sx = s.x / (s.x + s.y), sy = s.z / (s.z + s.w);
   return mix(mix(texture2D(map, o.yw).rgb, texture2D(map, o.xw).rgb, sx), mix(texture2D(map, o.yz).rgb, texture2D(map, o.xz).rgb, sx), sy);
 }
-vec3 baked() {
+vec3 bakedAt(vec2 uv) {
   vec3 l = vec3(0.);
-  if (blend < 1.) l += (1. - blend) * peakA * smoothSample(lightA, vUv);
-  if (blend > 0.) l += blend * peakB * smoothSample(lightB, vUv);
+  if (blend < 1.) l += (1. - blend) * peakA * smoothSample(lightA, uv);
+  if (blend > 0.) l += blend * peakB * smoothSample(lightB, uv);
   return l;
 }
+#if KIND == 1
+const vec4 PLAN = vec4(${FLOOR_PLAN.map(v => v.toFixed(3))}); // x, z, width, depth of the floor
+vec3 baked() {
+  vec3 l = bakedAt(vUv);
+  // The assistant's shadow is baked into the floor. While its place is empty, the light around it fills the gap
+  vec2 p = PLAN.xy + vUv * PLAN.zw - empty.xy; float r = length(p) / empty.z;
+  if (empty.w > 0. && r < 1.) {
+    vec3 sum = vec3(0.); float total = 0.;
+    for (int i = 0; i < 14; i++) { float a = float(i) * .4488; vec2 q = vec2(sin(a), cos(a)); float w = 1. / (.02 + dot(p / empty.z - q, p / empty.z - q)); sum += w * bakedAt((empty.xy + q * empty.z - PLAN.xy) / PLAN.zw); total += w; }
+    l = mix(l, sum / total, empty.w * smoothstep(1., .72, r));
+  }
+  return l;
+}
+#else
+vec3 baked() { return bakedAt(vUv); }
+#endif
 vec3 room(vec3 r, float lod) {
   vec2 e = vec2(atan(r.z, r.x) / 6.28318 + .5, .5 - asin(clamp(r.y, -1., 1.)) / 3.14159);
   vec3 c = vec3(0.);
@@ -44,6 +61,9 @@ vec3 room(vec3 r, float lod) {
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void main() {
+  #if KIND == 1
+    if (hole.w > 0. && distance(vP.xz, hole.xy) < hole.z) discard;
+  #endif
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
   vec3 R = reflect(-V, N);
   float fresnel = .04 + .96 * pow(1. - clamp(dot(N, V), 0., 1.), 5.);
@@ -119,7 +139,7 @@ export function createMaterials({ mirror, anisotropy }) {
       ...shared,
       lightA: { value: null }, lightB: { value: null }, peakA: { value: 1 }, peakB: { value: 1 }, texel: { value: new Vector2(1, 1) },
       colourA: { value: new Vector3() }, colourB: { value: new Vector3() }, glossA: { value: 1 }, glossB: { value: 1 },
-      grainAmount: { value: amount }, grainScale: { value: scale },
+      grainAmount: { value: amount }, grainScale: { value: scale }, hole: { value: new Vector4() }, empty: { value: new Vector4() },
     },
   })
   const materials = {
@@ -144,5 +164,10 @@ export function createMaterials({ mirror, anisotropy }) {
       uniforms.texel.value.set(1 / map.image.width, 1 / map.image.height) // every light uses the same sizes
     }
   }
-  return { materials, shared, setSlot }
+  // For the arrival of the assistant: an opening in the floor, and the same floor for the petals that close it
+  const { uniforms, defines } = materials.floor
+  const petal = new ShaderMaterial({ defines, vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, hole: { value: new Vector4() } } })
+  const [x0, z0, w, d] = FLOOR_PLAN
+  const opening = { hole: uniforms.hole, empty: uniforms.empty, petal, lightAt: (x, z) => [(x - x0) / w, (z - z0) / d] }
+  return { materials, shared, setSlot, opening }
 }

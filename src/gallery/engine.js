@@ -90,12 +90,13 @@ class Engine {
   loadModel() {
     return (this.model ??= (async () => {
       const files = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-      const [hall, figure, outline] = await Promise.all([...['hall', 'figure'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)), fetch('/gallery/outline.json').then(r => r.json())])
+      const [hall, figure] = await Promise.all(['hall', 'figure'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)))
       this.scene.add(hall, figure)
       this.scene.traverse(o => {
         if (!o.isMesh) return
         const [part, joint] = o.name.split('_'), own = this.suit.materials
-        o.material = part === 'porc' && joint === '8' ? own.chest : own[part] ?? this.materials[part]
+        const arm = joint >= 2 && joint <= 7 && { weave: own.armWeave, brass: own.armBrass }[part]
+        o.material = part === 'porc' && joint === '8' ? own.chest : arm || own[part] || this.materials[part]
       })
       // The file stores positions as small whole numbers. The suit's shaders need metres
       figure.traverse(o => {
@@ -109,9 +110,10 @@ class Engine {
         o.frustumCulled = false // while the suit comes together its plates are elsewhere
       })
       this.floor = hall.getObjectByName('floor')
+      figure.getObjectByName('j0').scale.setScalar(1.15) // about two metres tall, to hold its own in the hall
       this.figure = new Figure(figure, this.suit.face)
-      this.arrival = new Arrival(this.figure, this.suit, outline)
-      this.scene.add(this.arrival.line, this.footing = footing())
+      this.arrival = new Arrival(this.figure, this.suit, this.opening)
+      this.scene.add(this.arrival, this.footing = footing())
       await document.fonts?.load('600 330px Archivo').catch(() => {}) // the years on the floor use the site's typeface
       this.scene.add(this.career = new CareerPath(this.renderer.capabilities.getMaxAnisotropy()))
       // The first display must be there on arrival. The rest follow without holding up the hero.
@@ -368,11 +370,12 @@ class Engine {
       this.here = MathUtils.clamp(this.here + Math.sign(want - this.here) * dt / JOIN_SECONDS, 0, 1)
       moving = true
     }
-    const place = guideAt(this.spots, pos, this.here)
+    const place = this.arrival.place ?? guideAt(this.spots, pos, this.here)
     const changed = !!place !== !!figure.place || (place && (place.x !== figure.place.x || place.z !== figure.place.z || place.yaw !== figure.place.yaw))
     figure.place = place
-    this.footing.visible = !!place
+    this.footing.visible = !!place && (!this.arrival.playing || this.arrival.t > 5.4)
     if (place) this.footing.position.set(place.x, 0.006, place.z)
+    this.footing.material.opacity = this.arrival.playing ? this.opening.empty.value.w : 1 // the baked shadow takes over
     // The light on the floor goes with the assistant, and starts just before the first stop
     this.career.visible = pos > FIRST_CAREER - 1 + 0.02
     if (this.career.visible) {
@@ -416,8 +419,15 @@ class Engine {
     place(under, -1)
     // Seen from below, the picture is upside down: that is the reflection
     this.floor.visible = false
+    this.suit.build.mirrored.value = 1
+    const { below } = this.arrival, petals = this.arrival.petals ?? []
+    if (below) below.children[0].visible = false
+    petals.forEach(p => { p.visible = false })
     renderer.setRenderTarget(this.mirror)
     renderer.render(scene, under)
+    this.suit.build.mirrored.value = 0
+    if (below) below.children[0].visible = true
+    petals.forEach(p => { p.visible = true })
     renderer.setRenderTarget(null)
     this.floor.visible = true
     renderer.render(scene, camera)
@@ -428,7 +438,7 @@ class Engine {
     const { figure, camera, w, h } = this
     if (!figure || !this.ready || (this.path && settle(this.progress) >= 0.5 && !figure.place)) return null
     const at = (x, y, z) => figure.j[0].localToWorld(new Vector3(x, y, z)).project(camera)
-    const feet = at(0, 0, 0), top = at(0, 1.85, 0), face = at(0, 1.665, 0)
+    const feet = at(0, 0, 0), top = at(0, 1.82, 0), face = at(0, 1.645, 0)
     if (feet.z > 1 || top.z > 1 || Math.abs(face.x) > 1.05) return null
     const px = v => (v * 0.5 + 0.5) * w, py = v => (0.5 - v * 0.5) * h
     const height = py(feet.y) - py(top.y), width = height * 0.34

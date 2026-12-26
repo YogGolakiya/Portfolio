@@ -7,7 +7,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three'
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1)
 const v = (x, y, z) => new Vector3(x, y, z).normalize()
 const RAISED = { upper: v(0.17, -0.205, 0.045), fore: v(0.085, 0.245, 0.08) }
-const REST = { upper: v(0.085, -0.255, -0.03), fore: v(-0.004, -0.245, 0.07) }
+const REST = { upper: v(0.095, -0.252, -0.03), fore: v(-0.004, -0.245, 0.07) }
 const BEND = MathUtils.degToRad(150)
 
 const shoulderRest = new Quaternion().setFromUnitVectors(RAISED.upper, REST.upper)
@@ -118,14 +118,14 @@ export class Figure {
     other.quaternion.copy(this.other).premultiply(q.setFromAxisAngle(X, -swingArm))
     otherElbow.quaternion.setFromAxisAngle(X, -0.3 * g)
 
-    body.position.set(p ? p.x : this.home.x, this.home.y, p ? p.z : this.home.z)
+    body.position.set(p ? p.x : this.home.x, p?.y ?? this.home.y, p ? p.z : this.home.z)
     body.rotation.y = (p ? p.yaw : this.base) + turn + point * 0.16
     // Standing, the weight rests on one leg. Walking, the hips rise and fall with every step
     const ease_ = 1 - g
-    hips.position.set(this.hips.x + 0.012 * ease_ + Math.cos(beat) * 0.012 * g, this.hips.y - 0.006 * ease_ + bob - g * (0.017 + 0.012 * Math.cos(beat * 2)), this.hips.z - bend * 0.10)
-    hips.rotation.set(0.03 * g + bend * 0.25, Math.sin(beat) * 0.10 * g, 0.018 * ease_, 'YXZ')
+    hips.position.set(this.hips.x + 0.004 * ease_ + Math.cos(beat) * 0.012 * g, this.hips.y - 0.005 * ease_ + bob - g * (0.017 + 0.012 * Math.cos(beat * 2)), this.hips.z - bend * 0.10)
+    hips.rotation.set(0.03 * g + bend * 0.25, Math.sin(beat) * 0.10 * g, 0.004 * ease_, 'YXZ')
     this.stand(turn)
-    chest.rotation.set(bend * 0.8 + 0.03 * g, look.x * 0.1 - Math.sin(beat) * 0.17 * g, roll - 0.026 * ease_, 'YXZ')
+    chest.rotation.set(bend * 0.8 + 0.03 * g - 0.035 * ease_ * (1 - bend), look.x * 0.1 - Math.sin(beat) * 0.17 * g, roll - 0.006 * ease_, 'YXZ')
     head.quaternion.setFromAxisAngle(Y, look.x * 0.42 - turn * 0.5 + point * 0.5 + Math.sin(beat) * 0.07 * g).multiply(q.setFromAxisAngle(X, look.y * 0.2 + nod + now.nod - bend * 0.35 - 0.05 * g))
     head.quaternion.multiply(q2.setFromAxisAngle(Z, now.tilt - 0.07 * raise - roll * 0.6))
   }
@@ -149,8 +149,8 @@ export class Figure {
         lift = 0.052 * (1 - k) + 0.085 * Math.sin(Math.PI * k)
       }
       const calm = 1 - g, a = leg.rest
-      ankleAt.set(a.x + leg.side * (0.022 * calm - 0.03 * g), a.y + lift * g, a.z + z * g + (leg.side > 0 ? 0.045 : -0.02) * calm)
-      const yaw = leg.side * 0.2 * calm - turn * calm
+      ankleAt.set(a.x + leg.side * (0.036 * calm - 0.04 * g), a.y + lift * g, a.z + z * g + (leg.side > 0 ? 0.02 : -0.01) * calm)
+      const yaw = leg.side * 0.24 * calm - turn * calm
       ankleAt.applyAxisAngle(Y, -turn * calm) // turning the body does not turn the feet
       hipAt.copy(leg.hip.position).applyQuaternion(hips.quaternion).add(hips.position)
       way.subVectors(ankleAt, hipAt)
