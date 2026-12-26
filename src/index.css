@@ -401,3 +401,21 @@
 /* On the path the assistant stands on the visitor's right, so its words come from that side */
 .guide[data-path='true'] { left: calc(56vw - min(32.5vw - var(--gutter), 27rem)); }
 .guide[data-path='true']::after { left: auto; right: -10px; bottom: auto; top: 58px; border-width: 1px 1px 0 0; }
+
+/* ─── Logo: the eyes and the smile are small lamps ─────────────────── */
+/* --lamps: how strongly they burn. Off by day until someone points at the logo, faint at sunset, warm at night. */
+.logo { --lamp: #ffb950; --lamps: 0; }
+:root[data-theme='evening'] .logo { --logo-eyes: #ffe6c4; --lamps: 0.55; }
+:root[data-theme='night'] .logo { --logo-eyes: #ffdf9e; --lamps: 0.9; }
+.logo rect, .logo .face-smile { transition: fill var(--dur-med), stroke var(--dur-med); }
+.face-glow { opacity: var(--lamps); transition: opacity 500ms ease-out; }
+/* At night the letters are light, so the lamps need dark glass around them, like the assistant's own face */
+.face-glass { fill: #0e0f12; opacity: 0; transition: opacity 500ms; }
+:root[data-theme='night'] .face-glass { opacity: 1; }
+:root[data-theme='night'] .logo .face-look { scale: 0.86; } /* clear of the ring */
+@media (hover: hover) { a:hover > .logo, a:hover > .goodbye > .logo { --logo-eyes: #ffe6b3; --lamps: 1; } }
+a:focus-visible > .logo, a:focus-visible > .goodbye > .logo { --logo-eyes: #ffe6b3; --lamps: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .logo .face-warmth { animation: face-warmth 7s ease-in-out infinite; }
+  @keyframes face-warmth { 0%, 71% { opacity: 0.6; } 82%, 93% { opacity: 1; } }
+}
