@@ -374,12 +374,6 @@
 .chat-go { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; min-height: 32px; font-weight: 600; color: var(--a1); text-align: left; }
 .chat-go:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-/* ─── Sound ───────────────────────────────────────────────────────── */
-.sound-switch { position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-2); }
-.sound-switch:hover, .sound-switch[aria-pressed='true'] { color: var(--text); }
-.sound-switch::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform var(--dur-med) var(--ease-out); }
-.sound-switch[aria-pressed='true']::after { transform: none; }
-
 /* ─── Guestbook: paper on the last wall of the gallery ────────────── */
 .guestbook { padding-block: var(--section) calc(var(--section) * 0.9); background: linear-gradient(to bottom, transparent calc(100% - 14px), var(--floor-tone) 0), var(--wall-tone); scroll-margin-top: 0; }
 :root:not([data-theme='night']) .guestbook { --text-2: var(--text); }
