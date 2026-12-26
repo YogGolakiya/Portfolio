@@ -419,3 +419,7 @@ a:focus-visible > .logo, a:focus-visible > .goodbye > .logo { --logo-eyes: #ffe6
   .logo .face-warmth { animation: face-warmth 7s ease-in-out infinite; }
   @keyframes face-warmth { 0%, 71% { opacity: 0.6; } 82%, 93% { opacity: 1; } }
 }
+
+/* The assistant in the hall answers a click. The button follows it on screen, under the texts. */
+.stage-figure { position: absolute; cursor: pointer; border-radius: 40px; outline-offset: -4px; }
+.stage-figure[hidden] { display: none; }

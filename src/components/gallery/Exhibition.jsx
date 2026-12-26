@@ -35,6 +35,8 @@ export default function Exhibition({ onUnavailable, onList }) {
   const engine = useRef(null)
   const controls = useRef([])
   const sheets = useRef([])
+  const touch = useRef(null)
+  const clicks = useRef({ n: 0, last: 0 })
   const [ready, setReady] = useState(false)
   const slides = useHall(s => s.slides)
   const plans = useHall(s => s.plans)
@@ -43,6 +45,9 @@ export default function Exhibition({ onUnavailable, onList }) {
   // One place writes everything that follows the camera
   const onFrame = useCallback(pos => {
     if (!bar.current) return // leaving the page
+    const r = getHall().demo ? null : engine.current?.figureRect()
+    touch.current.hidden = !r
+    if (r) for (const k of ['left', 'top', 'width', 'height']) touch.current.style[k] = `${r[k]}px`
     layers.current.forEach((el, k) => {
       if (!el) return
       const i = k === 0 ? 0 : FIRST_PROJECT + k - 1
@@ -100,16 +105,18 @@ export default function Exhibition({ onUnavailable, onList }) {
       const follow = () => {
         const h = getHall()
         PROJECTS.forEach((p, i) => {
-          if (h.slides[p.id] !== (shown?.slides[p.id] ?? 0)) e.project(i, h.slides[p.id])
-          if (!!h.plans[p.id] !== !!shown?.plans[p.id]) e.plan(i, !!h.plans[p.id])
+          if (h.slides[p.id] !== (shown?.slides[p.id] ?? 0)) { e.project(i, h.slides[p.id]); if (shown) e.feel('curious', 1.6) }
+          if (!!h.plans[p.id] !== !!shown?.plans[p.id]) { e.plan(i, !!h.plans[p.id]); if (h.plans[p.id]) e.feel(h.guide ? 'happy' : 'surprised', 1.4) }
         })
         if (!!h.guide !== !!shown?.guide || !shown) e.guide(!!h.guide)
+        if (h.guide?.thinking) e.feel('thinking', 5)
+        else if (shown?.guide?.thinking) e.feel('happy', 1.5)
         if (h.guide && (h.guide.line !== shown?.guide?.line || h.guide.stop !== shown?.guide?.stop) && !WALK[h.guide.stop].path) e.point()
         if (h.demo !== (shown?.demo ?? null)) {
           if (h.demo) {
             const i = PROJECTS.findIndex(p => p.id === h.demo)
             e.approach(i).then(() => getHall().demo === h.demo && setHall({ frame: e.screenRect(i, true) }))
-          } else { setHall({ frame: null }); e.approach(null) }
+          } else { setHall({ frame: null }); e.approach(null); e.feel('happy', 2) }
         }
         shown = h
       }
@@ -121,21 +128,29 @@ export default function Exhibition({ onUnavailable, onList }) {
       const jump = () => { e.scrollTo(progress(), true); e.last = 0; cancelAnimationFrame(e.raf); e.tick(performance.now()) }
       const onScroll = () => { if (getHall().demo) return; if (arriving) jump(); else e.scrollTo(progress()) }
       const onPointer = ev => {
-        if (ev.pointerType !== 'mouse' || !e.figure || window.scrollY > window.innerHeight) return
-        e.figure.lookAt((ev.clientX / window.innerWidth - 0.79) * 1.6, (ev.clientY / window.innerHeight - 0.4) * 1.6)
+        if (ev.pointerType !== 'mouse') return
+        const r = e.figureRect()
+        if (!r) return
+        e.figure.lookAt((ev.clientX - r.x) / window.innerWidth * 1.7, (ev.clientY - r.y) / window.innerHeight * 1.7)
         e.invalidate()
       }
+      const onLeave = () => { e.figure?.lookAt(0, 0); e.invalidate() }
+      // A blink now and then. In between, nothing is drawn.
+      const blink = setInterval(() => { if (!document.hidden && e.visible && !getHall().demo && e.figureRect()) { e.figure.blink(); e.invalidate() } }, 4700)
       const visible = new IntersectionObserver(([x]) => e.setVisible(x.isIntersecting))
       visible.observe(root.current)
       window.addEventListener('scroll', onScroll, { passive: true })
       window.addEventListener('pointermove', onPointer, { passive: true })
+      document.documentElement.addEventListener('pointerleave', onLeave)
       const hands = ['wheel', 'touchmove']
       hands.forEach(t => window.addEventListener(t, onTakeOver, { passive: true }))
-      const offTheme = onThemeTransition((theme, apply) => e.changeTheme(theme, apply))
+      const offTheme = onThemeTransition((theme, apply) => { e.changeTheme(theme, apply); e.feel('surprised', 1.4) })
       stop = () => {
         offHall(); offTheme(); visible.disconnect(); sizes.disconnect()
         window.removeEventListener('scroll', onScroll)
         window.removeEventListener('pointermove', onPointer)
+        document.documentElement.removeEventListener('pointerleave', onLeave)
+        clearInterval(blink)
         hands.forEach(t => window.removeEventListener(t, onTakeOver))
         e.unmount()
       }
@@ -155,6 +170,14 @@ export default function Exhibition({ onUnavailable, onList }) {
     return () => { live = false; stop(); engine.current = null }
   }, [onFrame, onUnavailable, progress])
 
+  // It waves, bows or laughs in turn. Poke it quickly and it is startled first.
+  const poke = () => {
+    const c = clicks.current, now = performance.now(), quick = now - c.last < 700
+    c.last = now
+    if (quick) { engine.current?.feel('surprised', 1.1); return }
+    engine.current?.act(['wave', 'bow', 'laugh'][c.n++ % 3])
+  }
+
   const open = i => ev => {
     if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return
     ev.preventDefault()
@@ -169,6 +192,7 @@ export default function Exhibition({ onUnavailable, onList }) {
 
       <div className="stage">
         <div ref={host} className="stage-canvas" data-ready={ready} />
+        <button ref={touch} type="button" hidden className="stage-figure" aria-label="Say hello to the assistant" onClick={poke} />
 
         <div ref={el => { layers.current[0] = el }} className="stage-layer">
           <div className="stage-hero"><HeroHead /><div className="mt-6"><HeroBody /></div></div>

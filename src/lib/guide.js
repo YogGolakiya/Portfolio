@@ -25,7 +25,7 @@ function walkTo(id) {
 
 function goTo(stop, line, patch) {
   const from = getHall().guide
-  setHall({ guide: { auto: false, paused: false, ...from, stop, line, reply: null, ...patch } })
+  setHall({ guide: { auto: false, paused: false, ...from, stop, line, reply: null, thinking: false, ...patch } })
   if (!from || from.stop !== stop || !atStop(WALK[stop].id)) walkTo(WALK[stop].id)
   perform(stop, line)
 }
@@ -64,11 +64,18 @@ export function step(by) {
 
 export const pauseTour = paused => { if (getHall().guide?.auto) change({ paused }) }
 
-/** Answer a question, and walk to the wall or section that shows it. */
+let thought = 0
+/** Answer a question after a moment of thought, and walk to the wall or section that shows it. */
 export function ask(text) {
-  const { say, go } = answer(text)
-  if (!go) { change({ reply: say, auto: false }); return }
-  visit(go, say)
+  clearTimeout(thought)
+  change({ reply: 'Let me think.', thinking: true, auto: false })
+  thought = setTimeout(() => {
+    if (!getHall().guide?.thinking) return
+    const { say, go } = answer(text)
+    change({ thinking: false })
+    if (go) visit(go, say)
+    else change({ reply: say })
+  }, 750)
 }
 
 export function visit(go, say = null) {
@@ -88,7 +95,7 @@ export function arrivedAt(id) {
   const g = getHall().guide
   const stop = WALK.findIndex(s => s.id === id)
   if (!g || stop < 0 || stop === g.stop) return
-  setHall({ guide: { ...g, stop, line: 0, reply: null, paused: true } })
+  setHall({ guide: { ...g, stop, line: 0, reply: null, thinking: false, paused: true } })
   perform(stop, 0)
 }
 

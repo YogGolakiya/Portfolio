@@ -1,6 +1,7 @@
-import { BackSide, DataTexture, FrontSide, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3 } from 'three'
 
-const SURFACE = 0, PORCELAIN = 1, FLOOR = 2, METAL = 3, GLASS = 4
+// The surfaces of the hall. The assistant has its own (porcelain.js).
+const SURFACE = 0, FLOOR = 1, METAL = 2
 
 const vertex = /* glsl */`
 varying vec2 vUv; varying vec3 vP, vN; varying vec4 vC;
@@ -44,32 +45,22 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545
 
 void main() {
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
-  if (KIND == 4 && dot(N, V) < 0.) N = -N;
   vec3 R = reflect(-V, N);
   float fresnel = .04 + .96 * pow(1. - clamp(dot(N, V), 0., 1.), 5.);
   vec3 albedo = mix(colourA, colourB, blend), c;
-  #if KIND < 3
-    float g = .5;
-    #if KIND != 1
-      vec2 q = abs(N.y) > .6 ? vP.xz : vec2(dot(vP.xz, normalize(vec2(N.z, -N.x) + 1e-5)), vP.y);
-      g = .55 * texture2D(grain, q * grainScale).r + .3 * texture2D(grain, q * grainScale * 4.3 + .37).r + .15 * texture2D(grain, q * grainScale * 17.).r;
-    #endif
+  #if KIND < 2
+    vec2 q = abs(N.y) > .6 ? vP.xz : vec2(dot(vP.xz, normalize(vec2(N.z, -N.x) + 1e-5)), vP.y);
+    float g = .55 * texture2D(grain, q * grainScale).r + .3 * texture2D(grain, q * grainScale * 4.3 + .37).r + .15 * texture2D(grain, q * grainScale * 17.).r;
     c = albedo * (1. + grainAmount * (g - .5)) * baked();
     #if KIND == 1
-      c += fresnel * (.62 * room(R, 2.) + .5 * room(R, 4.5));
-    #elif KIND == 2
       vec2 s = vC.xy / vC.w * .5 + .5; s.y = 1. - s.y; s += (g - .5) * .012;
       float lod = 2.6 + g * 1.5, k = mix(glossA, glossB, blend);
       vec3 m = textureLod(mirror, s, lod).rgb * .2;
       for (int i = 0; i < 8; i++) { float a = float(i) * 2.399; m += .1 * textureLod(mirror, s + (.004 + .0014 * float(i)) * vec2(cos(a), sin(a) * 1.6), lod).rgb; }
       c += m * clamp(fresnel * k + .05 * k, 0., .8);
     #endif
-  #elif KIND == 3
-    c = albedo * (room(R, 3.2) + .25 * room(N, 6.)) + fresnel * .3 * room(R, 2.);
   #else
-    // Dark glass: the room stays faint so the eyes and the smile read, only the windows glint
-    vec3 m = room(R, 2.6);
-    c = albedo + fresnel * .22 * m + .018 * clamp(m - 2.5, 0., 4.);
+    c = albedo * (room(R, 3.2) + .25 * room(N, 6.)) + fresnel * .3 * room(R, 2.);
   #endif
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
@@ -112,10 +103,7 @@ const PAINT = {
   walls:  { colour: { day: [0.84, 0.79, 0.715], evening: [0.84, 0.79, 0.715], night: [0.104, 0.108, 0.117] } },
   ceil:   { colour: { day: [0.84, 0.82, 0.78], evening: [0.84, 0.82, 0.78], night: [0.13, 0.135, 0.145] } },
   shell:  { colour: { day: [0.84, 0.79, 0.715], evening: [0.84, 0.79, 0.715], night: [0.16, 0.165, 0.175] } },
-  porc:   { colour: same([0.86, 0.85, 0.82]) },
-  brass:  { colour: same([0.69, 0.46, 0.19]) },
   skirts: { colour: same([0.05, 0.05, 0.055]) },
-  glass:  { colour: same([0.002, 0.0022, 0.003]) },
 }
 
 export function createMaterials({ mirror, anisotropy }) {
@@ -125,7 +113,7 @@ export function createMaterials({ mirror, anisotropy }) {
     envA: { value: null }, envB: { value: null }, envPeakA: { value: 1 }, envPeakB: { value: 1 },
   }
   const make = (kind, { amount = 0, scale = 0.3 } = {}) => new ShaderMaterial({
-    defines: { KIND: kind }, side: kind === GLASS ? BackSide : FrontSide, // the face plate is wound inwards
+    defines: { KIND: kind },
     vertexShader: vertex, fragmentShader: fragment,
     uniforms: {
       ...shared,
@@ -139,13 +127,8 @@ export function createMaterials({ mirror, anisotropy }) {
     walls:  make(SURFACE, { amount: 0.16, scale: 0.45 }),
     ceil:   make(SURFACE, { amount: 0.05, scale: 0.45 }),
     shell:  make(SURFACE, { amount: 0.13, scale: 0.45 }),
-    porc:   make(PORCELAIN),
-    brass:  make(METAL),
     skirts: make(METAL),
-    glass:  make(GLASS),
   }
-  Object.assign(materials.brass, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -40 }) // joints win over the sleeves they touch
-  materials.glass.depthWrite = false // the eyes and the smile sit in the glass, not behind it
 
   /** Put a loaded light into slot 'A' or 'B'. */
   const setSlot = (slot, theme, light) => {

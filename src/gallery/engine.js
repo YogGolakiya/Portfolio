@@ -1,17 +1,18 @@
 import {
-  CanvasTexture, Color, DoubleSide, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
+  CanvasTexture, Color, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping,
   PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createMaterials } from './materials'
 import { Figure } from './figure'
+import { createPorcelain } from './porcelain'
 import { Projector, Screen, Sheet } from './projector'
 import { drawBlueprint } from './blueprint'
 import { CareerPath } from './career'
 import { buildPath, DISPLAYS, FIRST_CAREER, FIRST_PROJECT, guideAt, guideSpots, LINE, nearView, settle, STOPS, viewAt, WALL_YAW } from './path'
 
-const BAKED = ['floor', 'walls', 'ceil', 'shell', 'porc']
+const BAKED = ['floor', 'walls', 'ceil', 'shell']
 // Sky colour, exposure, brightness of the pictures (white screens would glare in a dark room), strength of the projector beams, and the career path in the floor
 const LIGHTS = {
   day: { sky: new Color('#dbe5ea'), exposure: 0.92, level: 1, beam: 0, line: { glow: new Color('#fff3cf'), ink: new Color('#1b1a18'), spill: 0.9 } },
@@ -68,6 +69,7 @@ class Engine {
     this.visible = false
     this.raf = 0
     Object.assign(this, createMaterials({ mirror: this.mirror.texture, anisotropy: renderer.capabilities.getMaxAnisotropy() }))
+    this.porcelain = createPorcelain(this.shared, renderer.capabilities.getMaxAnisotropy())
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onLost?.() })
   }
 
@@ -88,16 +90,14 @@ class Engine {
     return (this.model ??= (async () => {
       const files = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
       const [hall, figure] = await Promise.all(['hall', 'figure'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)))
-      const light = new MeshBasicMaterial({ color: '#dff1ff', toneMapped: false, side: DoubleSide })
       this.scene.add(hall, figure)
       this.scene.traverse(o => {
         if (!o.isMesh) return
-        const part = o.name.split('_')[0]
-        o.material = this.materials[part] ?? light
-        o.renderOrder = part === 'glass' ? 1 : this.materials[part] ? 0 : 2 // eyes and smile last, over the glass
+        const [part, joint] = o.name.split('_'), own = this.porcelain.materials
+        o.material = part === 'porc' && (joint === '0' || joint === '8') ? own.panels : own[part] ?? this.materials[part]
       })
       this.floor = hall.getObjectByName('floor')
-      this.figure = new Figure(figure)
+      this.figure = new Figure(figure, this.porcelain.face)
       this.scene.add(this.footing = footing())
       await document.fonts?.load('600 330px Archivo').catch(() => {}) // the years on the floor use the site's typeface
       this.scene.add(this.career = new CareerPath(this.renderer.capabilities.getMaxAnisotropy()))
@@ -164,7 +164,10 @@ class Engine {
   guide(on) { this.guiding = on; this.invalidate() }
 
   /** The assistant points to the display. */
-  point() { this.figure?.point(); this.invalidate() }
+  point() { this.act('point') }
+  /** A movement or a mood of the assistant (figure.js). */
+  act(name) { this.figure?.do(name); this.invalidate() }
+  feel(mood, seconds) { this.figure?.feel(mood, seconds); this.invalidate() }
 
   /** Walk up to a display until it fills the window, or step back with `null`. Resolves on arrival. */
   approach(index) {
@@ -190,6 +193,7 @@ class Engine {
         t.minFilter = t.magFilter = LinearFilter
         this.renderer.initTexture(t)
       }))
+      this.porcelain.addLight(theme, maps.env, peaks.env)
       return this.lights[theme] = { maps, peaks }
     })().catch(e => { delete this.loaded[theme]; throw e }))
   }
@@ -211,6 +215,7 @@ class Engine {
     this.renderer.toneMappingExposure = MathUtils.lerp(a.exposure, b.exposure, v)
     this.displays.flat().forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
     this.sheets.forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
+    this.porcelain.setLight(this.from, this.to, v)
     this.career?.setLight(a.line, b.line, v)
     this.projectors.forEach(p => { p.strength = MathUtils.lerp(a.beam, b.beam, v) })
   }
@@ -397,6 +402,18 @@ class Engine {
     renderer.setRenderTarget(null)
     this.floor.visible = true
     renderer.render(scene, camera)
+  }
+
+  /** Where the assistant stands on screen, in CSS pixels: the middle of its face, and a box around it. Null when out of view. */
+  figureRect() {
+    const { figure, camera, w, h } = this
+    if (!figure || !this.ready || (this.path && settle(this.progress) >= 0.5 && !figure.place)) return null
+    const at = (x, y, z) => figure.j[0].localToWorld(new Vector3(x, y, z)).project(camera)
+    const feet = at(0, 0, 0), top = at(0, 1.9, 0), face = at(0, 1.712, 0)
+    if (feet.z > 1 || top.z > 1 || Math.abs(face.x) > 1.05) return null
+    const px = v => (v * 0.5 + 0.5) * w, py = v => (0.5 - v * 0.5) * h
+    const height = py(feet.y) - py(top.y), width = height * 0.34
+    return { left: px(face.x) - width / 2, top: py(top.y), width, height: Math.min(height, h - py(top.y)), x: px(face.x), y: py(face.y) }
   }
 
   /** Where a display sits on screen when the camera is in front of it, or close to it, in CSS pixels. */
