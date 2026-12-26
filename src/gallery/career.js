@@ -7,17 +7,18 @@ const REACH = 0.55   // how far the light spills to each side, in metres
 const DISC = 1.9     // half the size of the square a disc is drawn in
 
 const vertex = /* glsl */`
-attribute float along; varying vec2 vUv; varying float vX;
-void main() { vUv = uv; vX = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
+attribute float along; varying vec2 vUv; varying float vX, vNear;
+void main() { vUv = uv; vX = along; vNear = distance(cameraPosition, (modelMatrix * vec4(position, 1.)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
 
 const common = /* glsl */`
-uniform vec3 glow, ink; uniform float lit, spill; varying vec2 vUv; varying float vX;
+uniform vec3 glow, ink; uniform float lit, spill; varying vec2 vUv; varying float vX, vNear;
 void put(vec3 c, float a) { gl_FragColor = vec4(c, clamp(a, 0., 1.)); }`
 
 const line = /* glsl */`${common}
 void main() {
   float d = abs(vUv.x), w = fwidth(d);                     // metres from the middle of the channel
   float ends = smoothstep(${LINE.from.toFixed(1)}, ${(LINE.from - 1.5).toFixed(1)}, vX) * smoothstep(${LINE.to.toFixed(1)}, ${(LINE.to + 0.4).toFixed(1)}, vX);
+  ends *= smoothstep(4.4, 5.3, vNear);                     // gone before it runs under the controls at the foot of the window
   float on = smoothstep(lit - .25, lit + .25, vX);         // the light has come this far
   float groove = (1. - smoothstep(.045 - w, .045 + w, d)) * .55;
   float core = (1. - smoothstep(.026 - w, .026 + w, d)) * on;

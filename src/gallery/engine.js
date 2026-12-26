@@ -322,7 +322,8 @@ class Engine {
     for (const d of this.displays) for (const s of d ?? []) if (s.update(dt)) moving = true
     // Straight in front of a display the beam passes behind the menu, so it steps back there
     const beam = MathUtils.lerp(1, 0.14, MathUtils.smoothstep(pos, 1.25, 1.9))
-    this.projectors.forEach((p, i) => p.follow(this.displays[i], beam))
+    const up = MathUtils.smoothstep(pos, FIRST_CAREER - 0.95, FIRST_CAREER - 0.45)
+    this.projectors.forEach((p, i) => p.follow(this.displays[i], beam, up))
     if (!moving && pos >= FIRST_PROJECT) this.prepare(Math.round(pos) - FIRST_PROJECT)
     this.onFrame?.(pos)
 

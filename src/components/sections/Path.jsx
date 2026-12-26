@@ -6,11 +6,11 @@ import { useHall } from '../../lib/hall'
 /** The career path without the 3D hall: a line of light down the page. Each stop opens its story. */
 export default function Path() {
   const list = useRef(null)
-  const [open, setOpen] = useState(CAREER.at(-1).id)
+  const [open, setOpen] = useState([CAREER.at(-1).id])
 
   // The guide opens the stop it talks about
   const told = useHall(s => s.guide && WALK[s.guide.stop].id)
-  useEffect(() => { if (CAREER.some(c => c.id === told)) setOpen(told) }, [told])
+  useEffect(() => { if (CAREER.some(c => c.id === told)) setOpen(o => (o.includes(told) ? o : [...o, told])) }, [told])
 
   // The light follows the reader down the line, also while a story opens
   useEffect(() => {
@@ -38,11 +38,11 @@ export default function Path() {
         <h2 id="path-title" className="text-heading font-semibold">Career path</h2>
         <ol ref={list} className="path-line">
           {CAREER.map(c => {
-            const on = open === c.id
+            const on = open.includes(c.id)
             return (
               <li key={c.id} id={c.id}>
                 <h3>
-                  <button type="button" aria-expanded={on} aria-controls={`${c.id}-story`} onClick={() => setOpen(on ? null : c.id)}>
+                  <button type="button" aria-expanded={on} aria-controls={`${c.id}-story`} onClick={() => setOpen(o => (on ? o.filter(x => x !== c.id) : [...o, c.id]))}>
                     <span className="path-year">{c.year}</span>
                     <span className="text-subtitle font-semibold">{c.title}</span>
                   </button>

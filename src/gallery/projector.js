@@ -161,12 +161,16 @@ export class Projector extends Group {
     }))
     this.beam.renderOrder = 3
     this.beam.onBeforeRender = (_, __, camera) => { this.worldToLocal(this.beam.material.uniforms.eye.value.setFromMatrixPosition(camera.matrixWorld)) }
-    this.add(body, rod, this.glass, this.beam)
+    this.lamp = new Group()
+    this.lamp.add(body, rod, this.glass)
+    this.add(this.lamp, this.beam)
   }
 
-  follow(screens, amount) {
+  /** `up` 1: switched off and drawn into the ceiling, out of the way of the career path. */
+  follow(screens, amount, up) {
+    this.lamp.position.y = up * 0.9
     const lamp = screens.reduce((sum, s) => sum + s.material.uniforms.lamp.value, 0) / screens.length
-    const on = this.strength * lamp
+    const on = this.strength * lamp * (1 - up)
     this.beam.material.uniforms.strength.value = on * amount
     this.beam.visible = on > 0.002
     this.glass.material.color.setRGB(0.05 + 0.75 * on, 0.05 + 0.84 * on, 0.06 + 0.94 * on)
