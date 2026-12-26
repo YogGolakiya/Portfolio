@@ -10,7 +10,6 @@ import ProjectPage from './pages/ProjectPage'
 import Guide from './components/gallery/Guide'
 import DemoDialog from './components/work/DemoDialog'
 
-const GuestbookOwner = lazy(() => import('./pages/GuestbookOwner'))
 const AiChat = lazy(() => import('./components/ui/AiChat'))
 
 function NotFound() {
@@ -69,7 +68,6 @@ export default function App() {
       <main id="main" ref={main} tabIndex={-1} className="outline-none">
         {isHome ? <Home motion={motion} />
           : project ? <ProjectPage key={project.id} project={project} />
-          : path === '/guestbook' ? <Suspense fallback={<div className="min-h-[80svh]" />}><GuestbookOwner /></Suspense>
           : <NotFound />}
       </main>
       <Footer />

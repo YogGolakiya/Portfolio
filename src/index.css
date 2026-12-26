@@ -373,24 +373,3 @@
 
 .chat-go { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; min-height: 32px; font-weight: 600; color: var(--a1); text-align: left; }
 .chat-go:hover { text-decoration: underline; text-underline-offset: 4px; }
-
-/* ─── Guestbook: paper on the last wall of the gallery ────────────── */
-.guestbook { padding-block: var(--section) calc(var(--section) * 0.9); background: linear-gradient(to bottom, transparent calc(100% - 14px), var(--floor-tone) 0), var(--wall-tone); scroll-margin-top: 0; }
-:root:not([data-theme='night']) .guestbook { --text-2: var(--text); }
-.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 26px; margin-top: 40px; align-items: start; }
-.note { display: flex; flex-direction: column; min-height: 224px; padding: 24px 22px 18px; color: var(--text); background: var(--surface); box-shadow: 0 1px 1px var(--frame-shadow), 0 16px 26px -16px var(--frame-shadow); }
-.note-text { font-size: var(--fs-lead); line-height: 1.42; overflow-wrap: anywhere; }
-.note-by { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: auto; padding-top: 18px; font-size: var(--fs-small); }
-.note-by b { overflow-wrap: anywhere; font-weight: 600; }
-.note-by time { white-space: nowrap; color: var(--text-3); }
-.note form { display: flex; flex-direction: column; flex: 1; }
-.note-write { flex: 1; display: flex; }
-.note textarea, .note input { width: 100%; background: none; border-bottom: 1px solid var(--line-3); outline: none; }
-.note textarea { resize: none; border: 0; font-size: var(--fs-lead); line-height: 1.42; }
-.note input { height: 42px; font-size: 16px; }
-.note textarea::placeholder, .note input::placeholder { color: var(--text-3); }
-.note input:focus { border-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
-.note:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
-.note:focus-within:not(.note-new) { outline: none; }
-.note-send { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; font-size: var(--fs-small); font-variant-numeric: tabular-nums; color: var(--text-3); }
-.note-error { margin-top: 10px; font-size: var(--fs-small); }

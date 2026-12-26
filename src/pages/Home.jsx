@@ -7,7 +7,6 @@ import Expertise from '../components/sections/Expertise'
 import Experience from '../components/sections/Experience'
 import About from '../components/sections/About'
 import OtherWork from '../components/sections/OtherWork'
-import Guestbook from '../components/sections/Guestbook'
 import Contact from '../components/sections/Contact'
 
 /** Phones, reduced motion, no WebGL, or by choice: the assistant as a short film, then a regular project list. */
@@ -32,7 +31,6 @@ export default function Home({ motion }) {
       <Experience />
       <About />
       <OtherWork />
-      <Guestbook />
       <Contact />
     </>
   )

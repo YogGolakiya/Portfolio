@@ -28,11 +28,6 @@ Copy `.env.example` to `.env.local` (or set the same names in Vercel) with your 
 The template variables are listed in `src/lib/sendMessage.js`.
 Without them the form opens the visitor's email app with the message filled in.
 
-## Guestbook
-
-Hidden on the live site until it is set up. Add Upstash Redis to the Vercel project (Storage), set `GUESTBOOK_KEY` to a secret of at least 16 characters, and redeploy.
-Notes wait for approval at `/guestbook`. Previews without a database offer a trial that stays in the browser.
-
 ## Structure
 
 ```
