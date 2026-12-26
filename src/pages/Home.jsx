@@ -1,6 +1,7 @@
 import Exhibition from '../components/gallery/Exhibition'
 import { HeroBody, HeroHead } from '../components/gallery/HeroText'
 import WavingPicture from '../components/gallery/WavingPicture'
+import Path from '../components/sections/Path'
 import Proof from '../components/sections/Proof'
 import Work from '../components/sections/Work'
 import Expertise from '../components/sections/Expertise'
@@ -25,7 +26,7 @@ export default function Home({ motion }) {
     <>
       {motion.gallery
         ? <Exhibition onUnavailable={motion.giveUp} onList={() => { motion.setView('list'); requestAnimationFrame(() => document.getElementById('work')?.scrollIntoView({ behavior: 'instant' })) }} />
-        : <><StillHero reduced={motion.reduced} /><Work onWalk={motion.canWalk ? () => { motion.setView('walk'); window.scrollTo({ top: 0, behavior: 'instant' }) } : null} /></>}
+        : <><StillHero reduced={motion.reduced} /><Work onWalk={motion.canWalk ? () => { motion.setView('walk'); window.scrollTo({ top: 0, behavior: 'instant' }) } : null} /><Path /></>}
       <Proof />
       <Expertise />
       <Experience />

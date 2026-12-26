@@ -8,14 +8,15 @@ import { createMaterials } from './materials'
 import { Figure } from './figure'
 import { Projector, Screen, Sheet } from './projector'
 import { drawBlueprint } from './blueprint'
-import { buildPath, DISPLAYS, FIRST_PROJECT, guideAt, guideSpots, nearView, settle, viewAt, WALL_YAW } from './path'
+import { CareerPath } from './career'
+import { buildPath, DISPLAYS, FIRST_CAREER, FIRST_PROJECT, guideAt, guideSpots, LINE, nearView, settle, STOPS, viewAt, WALL_YAW } from './path'
 
 const BAKED = ['floor', 'walls', 'ceil', 'shell', 'porc']
-// Sky colour, exposure, brightness of the pictures (white screens would glare in a dark room) and strength of the projector beams
+// Sky colour, exposure, brightness of the pictures (white screens would glare in a dark room), strength of the projector beams, and the career path in the floor
 const LIGHTS = {
-  day: { sky: new Color('#dbe5ea'), exposure: 0.92, level: 1, beam: 0 },
-  evening: { sky: new Color('#f0b48c'), exposure: 0.76, level: 0.95, beam: 0 },
-  night: { sky: new Color('#0d1622'), exposure: 1.95, level: 0.84, beam: 1 },
+  day: { sky: new Color('#dbe5ea'), exposure: 0.92, level: 1, beam: 0, line: { glow: new Color('#fff3cf'), ink: new Color('#1b1a18'), spill: 0.9 } },
+  evening: { sky: new Color('#f0b48c'), exposure: 0.76, level: 0.95, beam: 0, line: { glow: new Color('#ffeec2'), ink: new Color('#2a1710'), spill: 0.9 } },
+  night: { sky: new Color('#0d1622'), exposure: 1.95, level: 0.84, beam: 1, line: { glow: new Color('#8cc8ff'), ink: new Color('#e8f3ff'), spill: 0.8 } },
 }
 const MAX_PIXELS = 3840 * 2160
 const THEME_SECONDS = 0.9
@@ -98,6 +99,8 @@ class Engine {
       this.floor = hall.getObjectByName('floor')
       this.figure = new Figure(figure)
       this.scene.add(this.footing = footing())
+      await document.fonts?.load('600 330px Archivo').catch(() => {}) // the years on the floor use the site's typeface
+      this.scene.add(this.career = new CareerPath(this.renderer.capabilities.getMaxAnisotropy()))
       // The first display must be there on arrival. The rest follow without holding up the hero.
       const rest = DISPLAYS.map((d, i) => () => this.hang(d, i))
       rest[0]().then(() => rest[1]?.()).then(() => rest[2]?.()).catch(() => {})
@@ -208,6 +211,7 @@ class Engine {
     this.renderer.toneMappingExposure = MathUtils.lerp(a.exposure, b.exposure, v)
     this.displays.flat().forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
     this.sheets.forEach(s => { s.material.uniforms.level.value = MathUtils.lerp(a.level, b.level, v) })
+    this.career?.setLight(a.line, b.line, v)
     this.projectors.forEach(p => { p.strength = MathUtils.lerp(a.beam, b.beam, v) })
   }
 
@@ -344,6 +348,13 @@ class Engine {
     figure.place = place
     this.footing.visible = !!place
     if (place) this.footing.position.set(place.x, 0.006, place.z)
+    // The light on the floor goes with the assistant, and starts just before the first stop
+    this.career.visible = pos > FIRST_CAREER - 1 + 0.02
+    if (this.career.visible) {
+      this.career.reach(pos < FIRST_CAREER ? MathUtils.lerp(LINE.from, place.x, MathUtils.smoothstep(pos, FIRST_CAREER - 0.6, FIRST_CAREER)) : place.x)
+      if (pos > STOPS - 1.01 && !this.farewell) { this.farewell = true; figure.greet() }
+      if (pos < STOPS - 1.6) this.farewell = false
+    }
     if (pos < 1 || place || changed) moving = figure.update(dt) || moving
     return moving
   }

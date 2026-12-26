@@ -3,8 +3,10 @@ import { ArrowRight } from 'lucide-react'
 import { Face } from '../brand/Logo'
 import ExtLink from '../ui/ExtLink'
 import { HeroBody, HeroHead } from './HeroText'
+import { CAREER } from '../../data/career'
+import { WALK } from '../../data/guide'
 import { PROJECTS } from '../../data/portfolio'
-import { FIRST_PROJECT, labelEdge, presence, STEP_VH, STOPS } from '../../gallery/path'
+import { FIRST_CAREER, FIRST_PROJECT, labelEdge, presence, STEP_VH, STOP_IDS, STOPS } from '../../gallery/path'
 import { openCase } from '../../lib/displayTransition'
 import { getHall, onHall, setHall, useHall } from '../../lib/hall'
 import { arrivedAt, onTakeOver } from '../../lib/guide'
@@ -52,12 +54,12 @@ export default function Exhibition({ onUnavailable, onList }) {
     })
     bar.current.dataset.on = pos > 0.4
     const stop = Math.round(pos)
-    if (stop > 0 && Math.abs(pos - stop) < 0.002) arrivedAt(stop < FIRST_PROJECT ? 'work' : PROJECTS[stop - FIRST_PROJECT].id)
+    if (stop > 0 && Math.abs(pos - stop) < 0.002) arrivedAt(STOP_IDS[stop])
     dots.current.forEach((el, k) => {
       if (!el) return
-      const i = FIRST_PROJECT + k
-      el.style.setProperty('--fill', Math.max(0, Math.min(1, pos - i + 1)))
-      if (Math.round(pos) === i) el.setAttribute('aria-current', 'step')
+      const i = FIRST_PROJECT + k, path = i === FIRST_CAREER // the last mark stands for the whole career path
+      el.style.setProperty('--fill', Math.max(0, Math.min(1, (pos - i + 1) / (path ? CAREER.length : 1))))
+      if (path ? Math.round(pos) >= i : Math.round(pos) === i) el.setAttribute('aria-current', 'step')
       else el.removeAttribute('aria-current')
     })
   }, [])
@@ -102,7 +104,7 @@ export default function Exhibition({ onUnavailable, onList }) {
           if (!!h.plans[p.id] !== !!shown?.plans[p.id]) e.plan(i, !!h.plans[p.id])
         })
         if (!!h.guide !== !!shown?.guide || !shown) e.guide(!!h.guide)
-        if (h.guide && (h.guide.line !== shown?.guide?.line || h.guide.stop !== shown?.guide?.stop)) e.point()
+        if (h.guide && (h.guide.line !== shown?.guide?.line || h.guide.stop !== shown?.guide?.stop) && !WALK[h.guide.stop].path) e.point()
         if (h.demo !== (shown?.demo ?? null)) {
           if (h.demo) {
             const i = PROJECTS.findIndex(p => p.id === h.demo)
@@ -163,6 +165,7 @@ export default function Exhibition({ onUnavailable, onList }) {
     <section ref={root} id="top" aria-label="Gallery" className="exhibition" data-guided={guided} style={{ height: `calc(${(STOPS - 1) * STEP_VH}svh + 100svh)` }}>
       <div className="stop" id="work" style={{ top: top(1), bottom: 0 }} />
       {PROJECTS.map((p, i) => <div key={p.id} id={p.id} className="stop" style={{ top: top(FIRST_PROJECT + i), height: '100svh' }} />)}
+      {CAREER.map((c, i) => <div key={c.id} id={c.id} className="stop" style={{ top: top(FIRST_CAREER + i), height: '100svh' }} />)}
 
       <div className="stage">
         <div ref={host} className="stage-canvas" data-ready={ready} />
@@ -197,12 +200,28 @@ export default function Exhibition({ onUnavailable, onList }) {
           </article>
         ))}
 
+        <h2 className="sr-only">Career path</h2>
+        {CAREER.map((c, i) => (
+          <article key={c.id} ref={el => { layers.current[PROJECTS.length + 1 + i] = el }} className="stage-layer" aria-labelledby={`label-${c.id}`}>
+            <div className="stage-label">
+              <p className="text-small text-[var(--text-2)]">{c.period}</p>
+              <h3 id={`label-${c.id}`} className="mt-3 text-heading font-semibold">{c.title}</h3>
+              <p className="mt-4 text-lead">{c.story}</p>
+              <p className="dash mt-5 text-[var(--text-2)]">{c.mark}</p>
+              <ol className="path-years" aria-label="Stops on the career path">
+                {CAREER.map(x => <li key={x.id}><Link to={`/#${x.id}`} aria-current={x === c ? 'step' : undefined} aria-label={`${x.year}, ${x.title}`}>{x.year}</Link></li>)}
+              </ol>
+            </div>
+          </article>
+        ))}
+
         <div ref={bar} className="stage-bar">
-          <nav aria-label="Projects in the gallery">
+          <nav aria-label="Stops in the gallery">
             <ol className="progress">
               {PROJECTS.map((p, i) => (
                 <li key={p.id}><Link to={`/#${p.id}`} ref={el => { dots.current[i] = el }}>{p.short ?? p.title}</Link></li>
               ))}
+              <li><Link to={`/#${CAREER[0].id}`} ref={el => { dots.current[PROJECTS.length] = el }}>Career path</Link></li>
             </ol>
           </nav>
           <span className="ml-auto flex gap-6">

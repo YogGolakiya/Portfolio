@@ -75,7 +75,7 @@ function Panel({ guide, inHall }) {
   }
 
   return (
-    <aside ref={box} tabIndex={-1} aria-label="Your guide" className="guide" data-hall={inHall}>
+    <aside ref={box} tabIndex={-1} aria-label="Your guide" className="guide" data-hall={inHall} data-path={inHall && !!place.path}>
       <header>
         <Face size={26} />
         <p>{auto ? '60-second tour' : place.name}</p>

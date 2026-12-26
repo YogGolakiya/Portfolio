@@ -21,7 +21,7 @@ const CHIPS = [
   { label: 'Skills',       q: 'What is the tech stack?' },
 ]
 
-const SECTIONS = { 'other-work': 'Other work', expertise: 'Expertise', experience: 'Experience', about: 'About', contact: 'Contact' }
+const SECTIONS = { 'path-studies': 'the career path', 'other-work': 'Other work', expertise: 'Expertise', experience: 'Experience', about: 'About', contact: 'Contact' }
 const placeName = go => (go.project ? PROJECTS.find(p => p.id === go.project).title : SECTIONS[go.section])
 
 export default function AiChat() {
