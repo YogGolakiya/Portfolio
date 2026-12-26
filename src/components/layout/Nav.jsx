@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Menu, Volume2, VolumeX, X } from 'lucide-react'
 import Logo from '../brand/Logo'
 import ThemeSwitch from './ThemeSwitch'
 import { Link } from '../../lib/router'
+import { setSound, useSound } from '../../lib/sound'
 import { PERSONAL } from '../../data/portfolio'
 
 const LINKS = [
@@ -12,6 +13,17 @@ const LINKS = [
   { id: 'about',      label: 'About' },
 ]
 const TRACKED = ['top', 'proof', ...LINKS.map(l => l.id), 'other-work', 'contact']
+
+/** Only in the 3D hall, where there is something to hear. */
+function SoundSwitch() {
+  const on = useSound()
+  const Icon = on ? Volume2 : VolumeX
+  return (
+    <button type="button" className="sound-switch" aria-pressed={on} aria-label="Sound of the gallery" title={on ? 'Turn the sound off' : 'Turn the sound on'} onClick={() => setSound(!on)}>
+      <Icon size={18} aria-hidden="true" />
+    </button>
+  )
+}
 
 export default function Nav({ isHome, gallery }) {
   const [active, setActive] = useState(null)
@@ -62,7 +74,7 @@ export default function Nav({ isHome, gallery }) {
             </li>
           ))}
         </ul>
-        <div className="ml-auto mr-2 md:ml-3 md:mr-0"><ThemeSwitch /></div>
+        <div className="ml-auto mr-2 flex items-center md:ml-3 md:mr-0">{isHome && gallery && !scrolled && <SoundSwitch />}<ThemeSwitch /></div>
         <Link to="/#contact" className="btn btn-small ml-3 hidden md:inline-flex">Get in touch</Link>
 
         <button

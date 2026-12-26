@@ -11,6 +11,7 @@ import { arrivedAt, onTakeOver } from '../../lib/guide'
 import Blueprint from '../work/Blueprint'
 import SlideControls from '../work/SlideControls'
 import { Link } from '../../lib/router'
+import { setInHall, walkTo } from '../../lib/sound'
 import { getTheme, onThemeTransition, THEMES } from '../../lib/theme'
 
 const top = i => `${i * STEP_VH}svh`
@@ -41,6 +42,7 @@ export default function Exhibition({ onUnavailable, onList }) {
   // One place writes everything that follows the camera
   const onFrame = useCallback(pos => {
     if (!bar.current) return // leaving the page
+    if (engine.current) walkTo(engine.current.camera.position)
     layers.current.forEach((el, k) => {
       if (!el) return
       const i = k === 0 ? 0 : FIRST_PROJECT + k - 1
@@ -123,7 +125,7 @@ export default function Exhibition({ onUnavailable, onList }) {
         e.figure.lookAt((ev.clientX / window.innerWidth - 0.79) * 1.6, (ev.clientY / window.innerHeight - 0.4) * 1.6)
         e.invalidate()
       }
-      const visible = new IntersectionObserver(([x]) => e.setVisible(x.isIntersecting))
+      const visible = new IntersectionObserver(([x]) => { e.setVisible(x.isIntersecting); setInHall(x.isIntersecting) })
       visible.observe(root.current)
       window.addEventListener('scroll', onScroll, { passive: true })
       window.addEventListener('pointermove', onPointer, { passive: true })
@@ -131,7 +133,7 @@ export default function Exhibition({ onUnavailable, onList }) {
       hands.forEach(t => window.addEventListener(t, onTakeOver, { passive: true }))
       const offTheme = onThemeTransition((theme, apply) => e.changeTheme(theme, apply))
       stop = () => {
-        offHall(); offTheme(); visible.disconnect(); sizes.disconnect()
+        setInHall(false); offHall(); offTheme(); visible.disconnect(); sizes.disconnect()
         window.removeEventListener('scroll', onScroll)
         window.removeEventListener('pointermove', onPointer)
         hands.forEach(t => window.removeEventListener(t, onTakeOver))
