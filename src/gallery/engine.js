@@ -26,25 +26,6 @@ const THEME_SECONDS = 0.9
 const JOIN_SECONDS = 1.3 // the assistant joins or leaves
 const NEAR_SECONDS = 1.1 // stepping up to a display
 
-/** A gold rim around the plate on the back of a hand: the same plate, a little larger and a little deeper. */
-function gild(plate, hand, gold) {
-  const g = plate.geometry.clone(), p = g.getAttribute('position'), v = new Vector3(), middle = plate.geometry.boundingSphere.center
-  const out = v.clone(), n = g.getAttribute('normal')
-  for (let i = 0; i < n.count; i++) out.add(v.fromBufferAttribute(n, i))
-  if (out.dot(v.copy(middle).sub(hand.geometry.boundingSphere.center)) < 0) out.negate()
-  out.normalize()
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).sub(middle)
-    const high = v.dot(out)
-    v.addScaledVector(out, -high).multiplyScalar(1.07).addScaledVector(out, high - 0.0045).add(middle)
-    p.setXYZ(i, v.x, v.y, v.z)
-  }
-  const rim = new Mesh(g, gold)
-  rim.name = plate.name
-  rim.frustumCulled = false
-  plate.parent.add(rim)
-}
-
 /** A soft dark patch under the assistant. Its place in the hero has a baked one. */
 function footing() {
   const c = document.createElement('canvas')
@@ -115,9 +96,7 @@ class Engine {
       this.scene.traverse(o => {
         if (!o.isMesh) return
         const [part, joint] = o.name.split('_'), own = this.suit.materials
-        // The head and the hands stay in sight, the suit covers the rest
-        const hand = joint === '4' || joint === '7'
-        if (hand) { o.material = part === 'weave' ? own.handShell : own.shell; return }
+        // The head stays in sight, the suit covers the rest
         if (joint === '1') { o.material = { porc: own.shell, brass: own.gold, steel: own.joint, weave: own.neck, core: own.neck }[part] ?? own[part]; return }
         const arm = joint >= 2 && joint <= 7 && { weave: own.armWeave, brass: own.armBrass }[part]
         o.material = part === 'porc' && joint === '8' ? own.chest : arm || own[part] || this.materials[part]
@@ -125,6 +104,8 @@ class Engine {
       // The file stores positions as small whole numbers. The suit's shaders need metres
       const metric = o => {
         if (!o.isMesh) return
+        const soft = o.geometry.getAttribute('_relaxed') // the hands: the same points with soft fingers, already in metres
+        if (soft) { o.geometry.setAttribute('relaxed', soft); o.geometry.setAttribute('relaxedNormal', o.geometry.getAttribute('_relaxedn')) }
         const p = o.geometry.getAttribute('position'), metres = new BufferAttribute(new Float32Array(p.count * 3), 3), v = new Vector3()
         o.updateMatrix()
         for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrix); metres.setXYZ(i, v.x, v.y, v.z) }
@@ -135,13 +116,19 @@ class Engine {
       }
       figure.traverse(metric)
       suit.traverse(metric)
-      for (const n of [4, 7]) gild(figure.getObjectByName(`porc_${n}`), figure.getObjectByName(`weave_${n}`), this.suit.materials.gold)
       figure.getObjectByName('weave_1').scale.set(0.8, 1, 0.8) // the neck fits into the collar of the shirt
+      // The hands come with the suit but belong to the wrists
+      for (const n of [4, 7]) {
+        const hand = suit.getObjectByName(`hand_${n}`), line = suit.getObjectByName(`line_${n}`)
+        hand.material = this.suit.materials[`hand${n}`]
+        line.material = this.suit.materials.gold
+        figure.getObjectByName(`j${n}`).add(hand, line)
+      }
       suit.traverse(o => { if (o.isMesh) o.material = this.suit.clothes[o.name] })
       this.scene.add(suit)
       this.floor = hall.getObjectByName('floor')
       figure.getObjectByName('j0').scale.setScalar(1.15) // about two metres tall, to hold its own in the hall
-      this.figure = new Figure(figure, this.suit.face)
+      this.figure = new Figure(figure, this.suit.face, this.suit.materials.hand4.uniforms.ease)
       this.clothes = new Clothes(this.figure.j, suit.userData.bind, this.suit.bones)
       const covered = []
       figure.traverse(o => { if (o.isMesh && 'COVERED' in o.material.defines) covered.push(o) })

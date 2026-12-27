@@ -10,6 +10,9 @@ export const PANELS = 56, STILL = PANELS - 1 // the last number is for things th
 
 const vertex = /* glsl */`
 attribute vec4 color;
+#ifdef HAND
+  attribute vec3 relaxed, relaxedNormal; uniform float ease;
+#endif
 #ifdef WORN
   attribute vec4 skinIndex, skinWeight; uniform mat4 bones[${BONES}];
 #endif
@@ -23,8 +26,13 @@ void main() {
   #else
     mat4 m = modelMatrix;
   #endif
-  vec4 w = m * vec4(position, 1.);
-  vN = normalize(mat3(m) * normal);
+  #ifdef HAND
+    vec3 at = mix(position, relaxed, ease), nor = mix(normal, relaxedNormal, ease);
+  #else
+    vec3 at = position, nor = normal;
+  #endif
+  vec4 w = m * vec4(at, 1.);
+  vN = normalize(mat3(m) * nor);
   vHeat = 0.;
   int id = int(color.b * 255. + .5);
   if (building > 0. && id > 0) {
@@ -267,6 +275,8 @@ export function createSuit(shared, anisotropy) {
     vertexShader: vertex, fragmentShader: fragment, uniforms: { ...common, ...face, colour, grown: riseTo, bones: { value: bones } }, side: DoubleSide,
   })
   const open = { covered: false }
+  // `ease`: 0 an open hand, 1 soft fingers at rest
+  const hand = ease => { const m = make(CERAMIC, shell, open); m.defines.HAND = ''; m.uniforms.ease = { value: ease }; return m }
   // What it wears, by the names in suit.glb
   const clothes = {
     cloth: worn(CLOTH, wool, { thread: 0.35, nap: 0.2, shine: 0.04 }), satin: worn(CLOTH, silk, { thread: 0.12, nap: 0.12, shine: 0.4 }), linen: worn(CLOTH, linen, { thread: 0.05 }),
@@ -274,7 +284,8 @@ export function createSuit(shared, anisotropy) {
   }
   const materials = {
     // The head and the hands stay in sight: white ceramic with gold, in every light
-    shell: make(CERAMIC, shell, open), gold: make(TRIM, gold, { ...open, quiet: true }), joint: make(STEEL, metal, open), neck: make(WEAVE, cloth, open), handShell: make(CERAMIC, shell, { ...open, arm: true }),
+    shell: make(CERAMIC, shell, open), gold: make(TRIM, gold, { ...open, quiet: true }), joint: make(STEEL, metal, open), neck: make(WEAVE, cloth, open),
+    hand4: hand(0), hand7: hand(1),
     porc: make(CERAMIC, ceramic),
     chest: make(CERAMIC, ceramic, { badge: true }),
     brass: make(TRIM, trim),

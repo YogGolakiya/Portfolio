@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3 } from 'three'
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 
 // YOG-1, the assistant in its suit, is made of rigid parts on pivots (model: build.py).
 // The model is built with its arm raised; the resting pose is worked out here.
@@ -16,9 +16,24 @@ const bent = RAISED.fore.clone().applyAxisAngle(X, BEND)
 const elbowFix = new Quaternion().setFromUnitVectors(bent, foreInShoulder)
 
 // Pointing to a display on the visitor's right
-const POINT = { upper: v(0.27, -0.075, 0.07), fore: v(0.245, 0.105, 0.1) }
+// The elbow stays low and close, the open hand leads to it
+const POINT = { upper: v(0.44, -0.84, 0.12), fore: v(0.88, 0.3, 0.3) }
 const shoulderPoint = new Quaternion().setFromUnitVectors(RAISED.upper, POINT.upper)
 const elbowPoint = new Quaternion().setFromUnitVectors(RAISED.fore, POINT.fore.clone().applyQuaternion(shoulderPoint.clone().invert()))
+
+// How the hands are held. In their own frame the fingers point along y and the palm faces z.
+const m4 = new Matrix4()
+/** The turn of a wrist below `arm`, for fingers along `d` and a palm that faces `n`. */
+const hold = (arm, d, n) => {
+  const x = new Vector3().crossVectors(d, n).normalize()
+  return arm.clone().invert().multiply(new Quaternion().setFromRotationMatrix(m4.makeBasis(x, d, new Vector3().crossVectors(x, d))))
+}
+const HANDS = {
+  rest: hold(shoulderRest.clone().multiply(elbowFix).multiply(new Quaternion().setFromAxisAngle(X, BEND)), v(0, -0.98, 0.2), v(-0.93, 0, -0.3)),
+  raised: hold(new Quaternion(), v(0.2, 1, 0.12), Z),
+  point: hold(shoulderPoint.clone().multiply(elbowPoint), v(0.92, 0.2, 0.3), v(-0.3, 0.5, 0.8)),
+}
+const OUTWARD = new Quaternion().setFromAxisAngle(Z, -0.08) // the other forearm
 
 const ease = x => { const t = MathUtils.clamp(x, 0, 1); return t * t * (3 - 2 * t) }
 const between = (t, a, b, c, d) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)))
@@ -56,9 +71,10 @@ const ACTS = {
 }
 
 export class Figure {
-  constructor(scene, face) {
+  constructor(scene, face, fingers) {
     this.j = Array.from({ length: 16 }, (_, i) => scene.getObjectByName(`j${i}`))
     this.face = face
+    this.fingers = fingers // 0 an open hand, 1 soft fingers
     this.hips = this.j[15].position.clone()
     this.legs = [[9, 10, 11], [12, 13, 14]].map(([a, b, c], i) => {
       const [hip, knee, ankle] = [this.j[a], this.j[b], this.j[c]]
@@ -69,6 +85,7 @@ export class Figure {
       }
     })
     this.other = this.j[5].quaternion.clone().premultiply(q.setFromAxisAngle(Z, 0.07)) // closer to the body than the model has it
+    this.j[7].quaternion.copy(hold(this.other.clone().multiply(OUTWARD), v(0, -0.98, 0.2), v(0.93, 0, -0.3)))
     this.step = 0     // where in a step it is, 0 to 1
     this.gait = 0     // 0 standing, 1 walking
     this.was = null
@@ -106,11 +123,12 @@ export class Figure {
     shoulder.quaternion.slerpQuaternions(shoulderRest, identity, raise)
     elbow.quaternion.slerpQuaternions(elbowFix, identity, raise).multiply(q.setFromAxisAngle(X, BEND * (1 - raise)))
     elbow.quaternion.premultiply(q2.setFromAxisAngle(Z, swing * 0.24 * raise))
-    wrist.quaternion.setFromAxisAngle(Z, swing * 0.2 * raise)
+    wrist.quaternion.slerpQuaternions(HANDS.rest, HANDS.raised, raise).premultiply(q.setFromAxisAngle(Z, swing * 0.2 * raise))
+    this.fingers.value = 1 - Math.max(raise, point)
     if (point) {
       shoulder.quaternion.slerp(shoulderPoint, point)
       elbow.quaternion.slerp(elbowPoint, point)
-      wrist.quaternion.slerp(q.setFromAxisAngle(Z, -0.35), point)
+      wrist.quaternion.slerp(HANDS.point, point)
     }
     const p = this.place, g = this.gait, beat = this.step * Math.PI * 2
     const [,, , , , other, otherElbow] = this.j, hips = this.j[15]
@@ -119,7 +137,7 @@ export class Figure {
     shoulder.quaternion.premultiply(q.setFromAxisAngle(X, swingArm * (1 - raise) * (1 - point)))
     elbow.quaternion.multiply(q.setFromAxisAngle(X, -0.22 * g * (1 - raise) * (1 - point)))
     other.quaternion.copy(this.other).premultiply(q.setFromAxisAngle(X, -swingArm))
-    otherElbow.quaternion.setFromAxisAngle(X, -0.3 * g).premultiply(q.setFromAxisAngle(Z, -0.08))
+    otherElbow.quaternion.setFromAxisAngle(X, -0.3 * g).premultiply(OUTWARD)
 
     body.position.set(p ? p.x : this.home.x, p?.y ?? this.home.y, p ? p.z : this.home.z)
     body.rotation.y = (p ? p.yaw : this.base) + turn + point * 0.16
