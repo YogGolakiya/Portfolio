@@ -5,7 +5,8 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createMaterials } from './materials'
-import { Arrival } from './arrival'
+import { Arrival, STEP } from './arrival'
+import { Clothes } from './clothes'
 import { Figure } from './figure'
 import { createSuit } from './suit'
 import { Projector, Screen, Sheet } from './projector'
@@ -24,6 +25,25 @@ const MAX_PIXELS = 3840 * 2160
 const THEME_SECONDS = 0.9
 const JOIN_SECONDS = 1.3 // the assistant joins or leaves
 const NEAR_SECONDS = 1.1 // stepping up to a display
+
+/** A gold rim around the plate on the back of a hand: the same plate, a little larger and a little deeper. */
+function gild(plate, hand, gold) {
+  const g = plate.geometry.clone(), p = g.getAttribute('position'), v = new Vector3(), middle = plate.geometry.boundingSphere.center
+  const out = v.clone(), n = g.getAttribute('normal')
+  for (let i = 0; i < n.count; i++) out.add(v.fromBufferAttribute(n, i))
+  if (out.dot(v.copy(middle).sub(hand.geometry.boundingSphere.center)) < 0) out.negate()
+  out.normalize()
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).sub(middle)
+    const high = v.dot(out)
+    v.addScaledVector(out, -high).multiplyScalar(1.07).addScaledVector(out, high - 0.0045).add(middle)
+    p.setXYZ(i, v.x, v.y, v.z)
+  }
+  const rim = new Mesh(g, gold)
+  rim.name = plate.name
+  rim.frustumCulled = false
+  plate.parent.add(rim)
+}
 
 /** A soft dark patch under the assistant. Its place in the hero has a baked one. */
 function footing() {
@@ -90,16 +110,20 @@ class Engine {
   loadModel() {
     return (this.model ??= (async () => {
       const files = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-      const [hall, figure] = await Promise.all(['hall', 'figure'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)))
+      const [hall, figure, suit] = await Promise.all(['hall', 'figure', 'suit'].map(n => files.loadAsync(`/gallery/${n}.glb`).then(g => g.scene)))
       this.scene.add(hall, figure)
       this.scene.traverse(o => {
         if (!o.isMesh) return
         const [part, joint] = o.name.split('_'), own = this.suit.materials
+        // The head and the hands stay in sight, the suit covers the rest
+        const hand = joint === '4' || joint === '7'
+        if (hand) { o.material = part === 'weave' ? own.handShell : own.shell; return }
+        if (joint === '1') { o.material = { porc: own.shell, brass: own.gold, steel: own.joint, weave: own.neck, core: own.neck }[part] ?? own[part]; return }
         const arm = joint >= 2 && joint <= 7 && { weave: own.armWeave, brass: own.armBrass }[part]
         o.material = part === 'porc' && joint === '8' ? own.chest : arm || own[part] || this.materials[part]
       })
       // The file stores positions as small whole numbers. The suit's shaders need metres
-      figure.traverse(o => {
+      const metric = o => {
         if (!o.isMesh) return
         const p = o.geometry.getAttribute('position'), metres = new BufferAttribute(new Float32Array(p.count * 3), 3), v = new Vector3()
         o.updateMatrix()
@@ -108,11 +132,20 @@ class Engine {
         o.geometry.computeBoundingSphere()
         o.position.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix()
         o.frustumCulled = false // while the suit comes together its plates are elsewhere
-      })
+      }
+      figure.traverse(metric)
+      suit.traverse(metric)
+      for (const n of [4, 7]) gild(figure.getObjectByName(`porc_${n}`), figure.getObjectByName(`weave_${n}`), this.suit.materials.gold)
+      figure.getObjectByName('weave_1').scale.set(0.8, 1, 0.8) // the neck fits into the collar of the shirt
+      suit.traverse(o => { if (o.isMesh) o.material = this.suit.clothes[o.name] })
+      this.scene.add(suit)
       this.floor = hall.getObjectByName('floor')
       figure.getObjectByName('j0').scale.setScalar(1.15) // about two metres tall, to hold its own in the hall
       this.figure = new Figure(figure, this.suit.face)
-      this.arrival = new Arrival(this.figure, this.suit, this.opening)
+      this.clothes = new Clothes(this.figure.j, suit.userData.bind, this.suit.bones)
+      const covered = []
+      figure.traverse(o => { if (o.isMesh && 'COVERED' in o.material.defines) covered.push(o) })
+      this.arrival = new Arrival(this.figure, this.suit, this.opening, covered)
       this.scene.add(this.arrival, this.footing = footing())
       await document.fonts?.load('600 330px Archivo').catch(() => {}) // the years on the floor use the site's typeface
       this.scene.add(this.career = new CareerPath(this.renderer.capabilities.getMaxAnisotropy()))
@@ -373,7 +406,7 @@ class Engine {
     const place = this.arrival.place ?? guideAt(this.spots, pos, this.here)
     const changed = !!place !== !!figure.place || (place && (place.x !== figure.place.x || place.z !== figure.place.z || place.yaw !== figure.place.yaw))
     figure.place = place
-    this.footing.visible = !!place && (!this.arrival.playing || this.arrival.t > 5.4)
+    this.footing.visible = !!place && (!this.arrival.playing || this.arrival.t > STEP[0])
     if (place) this.footing.position.set(place.x, 0.006, place.z)
     this.footing.material.opacity = this.arrival.playing ? this.opening.empty.value.w : 1 // the baked shadow takes over
     // The light on the floor goes with the assistant, and starts just before the first stop
@@ -407,6 +440,7 @@ class Engine {
       for (let k = 0; k < 8; k++) view[k] = MathUtils.lerp(view[k], to[k], t)
     }
     const [x, y, z, yaw, pitch, fov, sx, sy] = view
+    if (this.clothes) { this.clothes.follow(); this.suit.bulb.value = 0.08 + 0.92 * this.figure.voice }
     const place = (cam, flip) => {
       cam.position.set(x, y * flip, z)
       cam.rotation.set(pitch * flip, yaw, 0, 'YXZ')

@@ -4,12 +4,13 @@ import {
 import { STILL } from './suit'
 
 // How YOG-1 arrives. A ring of light appears, the floor opens in petals, and a platform rises with the suit on it, in parts,
-// like an exhibit. Gold rings lift the parts and lock them on from the boots to the helmet. The visor wakes up, the floor
-// closes, and it steps forward to its place. Everything is one clock, in seconds; suit.js moves the parts in its vertex shader.
-const RING = [0, 0.6], OPEN = [0.45, 1.15], LIFT = [0.8, 1.95], LOWER = [4.95, 5.4], STEP = [5.4, 6.55], SINK = [5.95, 6.4], SHUT = [6.1, 6.75]
-const WAKE = [4.55, 4.95]
+// like an exhibit. Gold rings lift the parts and lock them on from the boots to the helmet. Then they sweep up once more, and the
+// black suit forms around the body, from the shoes to the collar. The visor wakes up, the floor closes, and it steps forward to its place. Everything is one clock, in seconds; suit.js moves the parts in its vertex shader.
+const RING = [0, 0.6], OPEN = [0.45, 1.15], LIFT = [0.8, 1.95], LOWER = [6.0, 6.45], SINK = [7.0, 7.45], SHUT = [7.15, 7.8]
+export const STEP = [6.45, 7.6]
+const DRESS = [4.8, 5.8], WAKE = [5.7, 6.1]
 const FLIGHT = 1.1
-export const ARRIVAL_SECONDS = 6.8
+export const ARRIVAL_SECONDS = 7.85
 const HOLE = 0.8, STAGE = 0.6, PLINTH = 0.17, DEPTH = 1.35, BEHIND = 0.98 // metres
 const PETALS = 8
 
@@ -105,19 +106,23 @@ function petal(i, centre, lightAt) {
 const tmp = new Vector3()
 
 export class Arrival extends Group {
-  constructor(figure, suit, floor) {
+  constructor(figure, suit, floor, covered) {
     super()
-    Object.assign(this, { figure, suit, floor })
+    Object.assign(this, { figure, suit, floor, covered })
+    this.hide(true)
     this.t = -1 // the clock; below 0 the suit is simply there
     this.place = null // where the figure stands meanwhile
     this.visible = false
   }
 
+  /** Under the finished suit there is nothing to draw. */
+  hide(yes) { for (const o of this.covered) o.visible = !yes }
+
   get playing() { return this.t >= 0 }
 
   /** The platform, the shaft and the rings. Built when they are needed, for one visit in many they are not. */
   construct() {
-    const { brass, porc, steel } = this.suit.materials, spark = brass.uniforms.spark
+    const { brass, porc, steel } = this.suit.stage, spark = brass.uniforms.spark
     const add = (geometry, material, parent = this) => { const m = new Mesh(geometry, material); m.frustumCulled = false; parent.add(m); return m }
     const lathe = pts => still(new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 112))
     this.glow = { head: { value: 0 }, fade: { value: 0 }, spark }
@@ -151,7 +156,7 @@ export class Arrival extends Group {
     this.petals?.forEach(p => p.removeFromParent())
     this.petals = Array.from({ length: PETALS }, (_, i) => {
       const { slice, edge, away } = petal(i, centre, this.floor.lightAt), g = new Group()
-      g.add(new Mesh(slice, this.floor.petal), new Mesh(edge, this.suit.materials.brass))
+      g.add(new Mesh(slice, this.floor.petal), new Mesh(edge, this.suit.stage.brass))
       g.children.forEach(m => { m.frustumCulled = false })
       g.away = away
       this.below.add(g)
@@ -179,6 +184,7 @@ export class Arrival extends Group {
     this.visible = true
     this.t = 0
     build.building.value = 1
+    this.hide(false)
     this.show()
   }
 
@@ -215,12 +221,15 @@ export class Arrival extends Group {
   skip() { if (this.playing) this.finish() }
 
   finish() {
-    const { build } = this.suit
+    const { figure, suit: { build } } = this
     this.t = -1
     this.place = null
     this.visible = false
     build.building.value = 0
     build.awake.value = 1
+    build.dressed.value = 99
+    figure.suited = 1
+    this.hide(true)
     this.floor.hole.value.w = 0
     this.floor.empty.value.w = 0
     this.done?.()
@@ -247,21 +256,26 @@ export class Arrival extends Group {
     place.x = this.position.x - this.steps.x * BEHIND * go
     place.z = this.position.z - this.steps.z * BEHIND * go
     place.y = t < STEP[0] ? top : 0
-    place.yaw = front + (this.figure.base - front) * ease((t - 6) / 0.55)
-    this.floor.empty.value.w = 1 - ease((t - 6.2) / 0.4)
+    place.yaw = front + (this.figure.base - front) * ease((t - 7.05) / 0.55)
+    this.floor.empty.value.w = 1 - ease((t - 7.25) / 0.4)
 
     // The body grows just behind the parts
     const height = along(t, GROWTH)
     build.riseTo.value = place.y + height * scale
     build.armsTo.value = place.y + MathUtils.lerp(1.46, 0.6, between(t, ARMS)) * scale
-    build.building.value = t > 5 ? 0 : 1
+    build.building.value = t > DRESS[1] ? 0 : 1
 
     // The rings carry the parts up and settle again
-    const lift = ease(between(t, [2, 2.3])), fall = ease(between(t, [4.5, 4.95])), spin = ease(between(t, [1.7, 2.4])) * (1 - 0.8 * fall)
+    const lift = ease(between(t, [2, 2.3])), down = ease(between(t, [4.42, DRESS[0]])), fall = ease(between(t, [DRESS[1], 6.2])), spin = ease(between(t, [1.7, 2.4])) * (1 - 0.8 * fall)
     this.turned = (this.turned ?? 0) + spin * (this.dt ?? 0) * 5.2
+    // The black suit forms at the height of the rings
+    const worn = t < DRESS[0] ? 0 : MathUtils.lerp(-0.03, 1.8, ease(between(t, DRESS)) * 0.6 + between(t, DRESS) * 0.4), level = MathUtils.lerp(height + 0.05, worn, down)
+    build.dressed.value = t < DRESS[0] ? -99 : t > DRESS[1] ? 99 : place.y + worn * scale
+    this.figure.suited = ease((worn - 1.15) / 0.3)
+    this.hide(t > DRESS[1])
     this.rings.forEach((r, i) => {
       const tilt = (0.10 + 0.05 * i) * lift * (1 - fall), a = this.turned * (i % 2 ? -0.8 : 1) + i * 2.1
-      r.position.y = top - 0.042 + 0.008 * i + ((height + 0.05 + (i - 1) * 0.10) * scale) * lift * (1 - fall)
+      r.position.y = top - 0.042 + 0.008 * i + ((level + (i - 1) * 0.10 * (1 - 0.7 * down)) * scale) * lift * (1 - fall)
       r.rotation.set(Math.sin(a * 0.6) * tilt, a, Math.cos(a * 0.6) * tilt, 'XZY')
       r.visible = this.plinth.visible && t < SINK[1]
     })

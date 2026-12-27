@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { firstTime } from '../../lib/visit'
 import { useTheme } from '../../lib/theme'
 
-const DRESSED = 6.85 // seconds into the film: the suit is complete, and the wave begins
-const CLOSER = 4.7   // here the camera moves in
+const DRESSED = 7.9 // seconds into the film: the suit is complete, and the wave begins
+const CLOSER = 5.75  // here the camera moves in
 
 /** The assistant for phones and for browsers without 3D: a short film in which the suit comes together and waves. */
 export default function WavingPicture({ still }) {
@@ -12,7 +12,7 @@ export default function WavingPicture({ still }) {
   const [entrance, setEntrance] = useState(() => !still && firstTime()) // once per visit
   const [low, setLow] = useState(entrance) // the platform on the floor is in the picture
   const poster = `/gallery/hero-${theme}.webp`
-  const alt = 'YOG-1, an assistant in a slim ceramic suit with a smiling glass visor, waving in the gallery hall'
+  const alt = 'YOG-1, an assistant robot in a black suit and tie with gold glasses and a smiling glass visor, waving in the gallery hall'
 
   useEffect(() => {
     if (still) return

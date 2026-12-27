@@ -7,7 +7,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three'
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1)
 const v = (x, y, z) => new Vector3(x, y, z).normalize()
 const RAISED = { upper: v(0.17, -0.205, 0.045), fore: v(0.085, 0.245, 0.08) }
-const REST = { upper: v(0.095, -0.252, -0.03), fore: v(-0.004, -0.245, 0.07) }
+const REST = { upper: v(0.058, -0.262, -0.026), fore: v(0.022, -0.247, 0.064) }
 const BEND = MathUtils.degToRad(150)
 
 const shoulderRest = new Quaternion().setFromUnitVectors(RAISED.upper, REST.upper)
@@ -68,7 +68,7 @@ export class Figure {
         rest: hip.position.clone().add(knee.position).add(ankle.position).add(this.hips),
       }
     })
-    this.other = this.j[5].quaternion.clone()
+    this.other = this.j[5].quaternion.clone().premultiply(q.setFromAxisAngle(Z, 0.07)) // closer to the body than the model has it
     this.step = 0     // where in a step it is, 0 to 1
     this.gait = 0     // 0 standing, 1 walking
     this.was = null
@@ -80,6 +80,9 @@ export class Figure {
     this.now = { ...CALM, smile: 0 } // the smile arrives with the first wave and stays
     this.met = false
     this.lid = null   // seconds into a blink
+    this.suited = 1   // 1 in the black suit: the head sits lower, in the collar
+    this.neck = this.j[1].position.y
+    this.voice = 0    // the light of the earbud, 1 while it answers
     this.look = { x: 0, y: 0, tx: 0, ty: 0 }
     this.pose({})
     this.show(0)
@@ -116,7 +119,7 @@ export class Figure {
     shoulder.quaternion.premultiply(q.setFromAxisAngle(X, swingArm * (1 - raise) * (1 - point)))
     elbow.quaternion.multiply(q.setFromAxisAngle(X, -0.22 * g * (1 - raise) * (1 - point)))
     other.quaternion.copy(this.other).premultiply(q.setFromAxisAngle(X, -swingArm))
-    otherElbow.quaternion.setFromAxisAngle(X, -0.3 * g)
+    otherElbow.quaternion.setFromAxisAngle(X, -0.3 * g).premultiply(q.setFromAxisAngle(Z, -0.08))
 
     body.position.set(p ? p.x : this.home.x, p?.y ?? this.home.y, p ? p.z : this.home.z)
     body.rotation.y = (p ? p.yaw : this.base) + turn + point * 0.16
@@ -126,6 +129,7 @@ export class Figure {
     hips.rotation.set(0.03 * g + bend * 0.25, Math.sin(beat) * 0.10 * g, 0.004 * ease_, 'YXZ')
     this.stand(turn)
     chest.rotation.set(bend * 0.8 + 0.03 * g - 0.035 * ease_ * (1 - bend), look.x * 0.1 - Math.sin(beat) * 0.17 * g, roll - 0.006 * ease_, 'YXZ')
+    head.position.y = this.neck - 0.022 * this.suited
     head.quaternion.setFromAxisAngle(Y, look.x * 0.42 - turn * 0.5 + point * 0.5 + Math.sin(beat) * 0.07 * g).multiply(q.setFromAxisAngle(X, look.y * 0.2 + nod + now.nod - bend * 0.35 - 0.05 * g))
     head.quaternion.multiply(q2.setFromAxisAngle(Z, now.tilt - 0.07 * raise - roll * 0.6))
   }
@@ -216,6 +220,9 @@ export class Figure {
       moving = true
     }
     if (this.stride(dt)) moving = true
+    const voice = this.act || this.mood.left > 0 ? 1 : 0
+    this.voice = MathUtils.damp(this.voice, voice, 7, dt)
+    if (Math.abs(this.voice - voice) > 0.01) moving = true
     this.pose(move)
     this.show(blink)
     return moving

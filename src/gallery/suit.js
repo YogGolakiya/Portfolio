@@ -1,20 +1,30 @@
-import { CanvasTexture, DoubleSide, FrontSide, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three'
+import { CanvasTexture, DoubleSide, FrontSide, Matrix4, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three'
+import { BONES } from './clothes'
 
-// The suit of YOG-1: ceramic plates and thin metal trims on a woven body, and the visor with the face. It walks through
+// YOG-1: ceramic plates and thin metal trims on a woven body, the visor with the face, and over it the black suit it wears
+// (clothes.js): wool, satin, linen and leather, thin gold glasses, an earbud and a pin. It walks through
 // the hall, so no light is baked into it: the shape of its own shadows is (vertex colour), and the light around it comes
-// from the hall's picture for each time of day. The same shaders put the suit together when it arrives (arrival.js).
-const CERAMIC = 0, TRIM = 1, FACE = 2, WEAVE = 3, STEEL = 4
+// from the hall's picture for each time of day. The same shaders put it together when it arrives (arrival.js).
+const CERAMIC = 0, TRIM = 1, FACE = 2, WEAVE = 3, STEEL = 4, CLOTH = 5, LEATHER = 6, LAMP = 7
 export const PANELS = 56, STILL = PANELS - 1 // the last number is for things that do not fly
 
 const vertex = /* glsl */`
 attribute vec4 color;
+#ifdef WORN
+  attribute vec4 skinIndex, skinWeight; uniform mat4 bones[${BONES}];
+#endif
 uniform float building; uniform vec4 shift[${PANELS}]; uniform vec3 centre[${PANELS}]; uniform float spin[${PANELS}];
 // Centroid: in needle-thin triangles, normals and shade would otherwise be guessed from outside the triangle, as dark specks
 varying vec3 vP, vL; varying vec2 vUv; varying float vHeat, vPlate; centroid varying vec3 vN; centroid varying vec2 vShade;
 void main() {
   vUv = uv; vPlate = color.b; vShade = color.rg; vL = position;
-  vec4 w = modelMatrix * vec4(position, 1.);
-  vN = normalize(mat3(modelMatrix) * normal);
+  #ifdef WORN
+    mat4 m = bones[int(skinIndex.x)] * skinWeight.x + bones[int(skinIndex.y)] * skinWeight.y + bones[int(skinIndex.z)] * skinWeight.z + bones[int(skinIndex.w)] * skinWeight.w;
+  #else
+    mat4 m = modelMatrix;
+  #endif
+  vec4 w = m * vec4(position, 1.);
+  vN = normalize(mat3(m) * normal);
   vHeat = 0.;
   int id = int(color.b * 255. + .5);
   if (building > 0. && id > 0) {
@@ -30,7 +40,7 @@ void main() {
 
 const fragment = /* glsl */`
 uniform sampler2D envA, envB, badge; uniform float envPeakA, envPeakB, blend;
-uniform vec3 sh[9]; uniform vec3 colour, lamp, eyes, sheen, spark; uniform float lampLevel, glow, lift, neutral, gloss, seams, building, grown, awake, mirrored;
+uniform float dressed, pin, bulb; uniform vec3 sh[9]; uniform vec3 colour, lamp, eyes, sheen, spark; uniform float lampLevel, glow, lift, neutral, gloss, seams, building, grown, awake, mirrored;
 uniform vec2 gaze; uniform float open, arc, wide, smile, laugh, oh, curious, think;
 varying vec3 vP, vL; varying vec2 vUv; varying float vHeat, vPlate; centroid varying vec3 vN; centroid varying vec2 vShade;
 
@@ -50,6 +60,7 @@ float noise(vec3 p) {
   #define H(o) fract(sin(dot(i + o, vec3(12.9898, 78.233, 37.719))) * 43758.5453)
   return mix(mix(mix(H(e.xxx), H(e.yxx), f.x), mix(H(e.xyx), H(e.yyx), f.x), f.y), mix(mix(H(e.xxy), H(e.yxy), f.x), mix(H(e.xyy), H(e.yyy), f.x), f.y), f.z);
 }
+vec3 grey(vec3 c) { return mix(c, vec3(dot(c, vec3(.21, .72, .07))), .85); } // black stays black, also in a red light
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 // ── The face ──
@@ -78,6 +89,11 @@ float mouth(vec2 p) {
 void main() {
   if (mirrored > 0. && vP.y < 0.) discard; // the shaft in the floor has no reflection
   float ahead = (grown - vP.y) * GROWS;
+  #ifdef WORN
+    if (vP.y > dressed) discard;
+  #elif defined(COVERED)
+    if (vP.y < dressed - .012) discard;
+  #endif
   if (building > 0. && vPlate < .001 && ahead < 0.) discard;
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N);
   #if KIND == 0
@@ -111,7 +127,10 @@ void main() {
     #endif
     c += hidden * gloss * sheen * (fresnel * (.34 * room(R, 3.1) + .5 * room(R, 5.)) + .010 * room(R, 3.1) + .034 * room(R, 5.2));
   #elif KIND == 1
-    c = (colour * (room(R, 3.) + .25 * daylight(N)) + fresnel * .3 * room(R, 2.)) * mix(shade, 1., .25) + spark * seams * step(.001, vPlate);
+    c = (colour * (room(R, 3.) + .25 * daylight(N)) + fresnel * .3 * room(R, 2.)) * mix(shade, 1., .25);
+    #ifndef QUIET
+      c += spark * seams * step(.001, vPlate);
+    #endif
   #elif KIND == 4
     vec3 l = daylight(N);
     c = colour * (.62 * room(R, 4.3) + .3 * room(R, 5.6) + .30 * l) * (1. + .22 * brush) * mix(shade, 1., .12) * mix(1., lift, .5) + sheen * fresnel * .35 * room(R, 3.8) * hidden;
@@ -121,7 +140,22 @@ void main() {
     float twill = sin(q.x + q.y + q.z) * sin(q.y - q.x * .5 - q.z * .5);
     vec3 l = daylight(N);
     c = colour * l * shade * (1. + .55 * twill * fine) + sheen * hidden * (pow(1. - facing, 3.) * .10 + .012 * (1. + twill * fine)) * room(N, 5.);
+    #ifndef COVERED
+      c = grey(c); // the neck
+    #endif
     if (building > 0. && vPlate < .001) c = gl_FrontFacing ? c + spark * exp(-ahead * 26.) * 1.3 : spark * (.35 + exp(-ahead * 12.));
+  #elif KIND == 5
+    // Wool, satin or linen. The weave shows up close, and light grazes the surface
+    vec3 q = vL * 1150.; float w = fwidth(q.x) + fwidth(q.y) + fwidth(q.z), fine = 1. - smoothstep(.8, 2.6, w);
+    float twill = sin(q.x + q.y + q.z) * sin(q.y - q.x * .5 - q.z * .5);
+    if (!gl_FrontFacing) { N = -N; facing = .5; shade *= .5; }
+    c = colour * grey(daylight(N)) * shade / (1. - colour * (1. - shade) * .8) * lift * (1. + THREAD * twill * fine);
+    c += grey(sheen * hidden * (NAP * (pow(1. - facing, 3.) * .5 + .03) * room(N, 5.) + SHINE * fresnel * room(R, 4.2)));
+  #elif KIND == 6
+    // Polished leather
+    c = grey(colour * daylight(N) * shade + hidden * sheen * (fresnel * .8 * room(R, 3.) + .012 * room(R, 4.)));
+  #elif KIND == 7
+    c = colour * .03 + eyes * bulb;
   #else
     // Dark glass: the room stays faint so the eyes and the smile read, only the windows glint
     vec3 m = room(R, 3.6);
@@ -131,6 +165,12 @@ void main() {
     d = min(d, mouth(p - vec2(.010 * think, -.035)));
     float w = fwidth(face.y) * .8;
     c = mix(c, eyes, (1. - smoothstep(-w, w, d)) * awake) + eyes * vec3(.45, .75, 1.) * glow * .16 * exp(-max(d, 0.) * 95.) * awake;
+  #endif
+  #ifdef PIN
+    c = c * mix(shade, 1., .5) + lamp * lampLevel * pin;
+  #endif
+  #ifdef WORN
+    c += spark * exp((vP.y - dressed) * 34.) * 1.5; // the cloth forms at a line of light
   #endif
   c += spark * vHeat * (KIND == 1 ? 1.6 : KIND == 2 ? 0. : .5);
   gl_FragColor = vec4(c, 1.);
@@ -191,9 +231,9 @@ function gather(image, peak) {
 
 // The suit under each light. `lift` and `neutral` keep it clear against the walls, `seams` is how much its trims glow
 const LOOKS = {
-  day: { ceramic: [0.84, 0.83, 0.805], trim: [0.72, 0.48, 0.2], metal: [0.36, 0.345, 0.325], cloth: [0.085, 0.087, 0.094], sheen: [1, 1, 1], spark: [1.5, 1.15, 0.6], eyes: [0.74, 0.88, 1], lamp: [0.58, 0.25, 0.013], lampLevel: 1.1, glow: 0.25, lift: 1.12, neutral: 0, gloss: 1, seams: 0 },
-  evening: { ceramic: [0.88, 0.8, 0.72], trim: [0.86, 0.4, 0.2], metal: [0.42, 0.29, 0.22], cloth: [0.09, 0.072, 0.066], sheen: [1.25, 0.82, 0.62], spark: [1.8, 1.2, 0.55], eyes: [1.03, 1.17, 1.3], lamp: [0.8, 0.19, 0.01], lampLevel: 1.35, glow: 0.35, lift: 1.7, neutral: 0.5, gloss: 1.7, seams: 0 },
-  night: { ceramic: [0.085, 0.09, 0.1], trim: [0.42, 0.29, 0.13], metal: [0.21, 0.215, 0.23], cloth: [0.04, 0.043, 0.05], sheen: [0.9, 1, 1.12], spark: [0.8, 0.46, 0.13], eyes: [0.43, 0.53, 0.62], lamp: [1, 0.46, 0.06], lampLevel: 0.62, glow: 0.42, lift: 1.25, neutral: 0, gloss: 1.6, seams: 0.5 },
+  day: { ceramic: [0.84, 0.83, 0.805], trim: [0.72, 0.48, 0.2], metal: [0.36, 0.345, 0.325], cloth: [0.085, 0.087, 0.094], shell: [0.84, 0.83, 0.805], gold: [0.86, 0.58, 0.24], wool: [0.040, 0.039, 0.040], silk: [0.021, 0.0205, 0.0215], linen: [0.86, 0.86, 0.85], leather: [0.006, 0.006, 0.0065], pin: 0.25, sheen: [1, 1, 1], spark: [1.5, 1.15, 0.6], eyes: [0.74, 0.88, 1], lamp: [0.58, 0.25, 0.013], lampLevel: 1.1, glow: 0.25, lift: 1.12, neutral: 0, gloss: 1, seams: 0 },
+  evening: { ceramic: [0.88, 0.8, 0.72], trim: [0.86, 0.4, 0.2], metal: [0.42, 0.29, 0.22], cloth: [0.09, 0.072, 0.066], shell: [0.88, 0.8, 0.72], gold: [0.9, 0.6, 0.34], wool: [0.030, 0.028, 0.0295], silk: [0.018, 0.0165, 0.0172], linen: [0.88, 0.82, 0.76], leather: [0.006, 0.0055, 0.0055], pin: 0.45, sheen: [1.25, 0.82, 0.62], spark: [1.8, 1.2, 0.55], eyes: [1.03, 1.17, 1.3], lamp: [0.8, 0.19, 0.01], lampLevel: 1.35, glow: 0.35, lift: 1.7, neutral: 0.5, gloss: 1.7, seams: 0 },
+  night: { ceramic: [0.085, 0.09, 0.1], trim: [0.42, 0.29, 0.13], metal: [0.21, 0.215, 0.23], cloth: [0.04, 0.043, 0.05], shell: [0.5, 0.52, 0.56], gold: [0.8, 0.54, 0.24], wool: [0.054, 0.055, 0.059], silk: [0.022, 0.023, 0.026], linen: [0.5, 0.52, 0.56], leather: [0.006, 0.0065, 0.008], pin: 0.9, sheen: [0.9, 1, 1.12], spark: [0.8, 0.46, 0.13], eyes: [0.43, 0.53, 0.62], lamp: [1, 0.46, 0.06], lampLevel: 0.62, glow: 0.42, lift: 1.25, neutral: 0, gloss: 1.6, seams: 0.5 },
 }
 
 export function createSuit(shared, anisotropy) {
@@ -201,25 +241,40 @@ export function createSuit(shared, anisotropy) {
   // What changes with the light
   const look = {}
   for (const k in LOOKS.day) look[k] = { value: Array.isArray(LOOKS.day[k]) ? new Vector3() : 0 }
-  const { ceramic, trim, metal, cloth, ...common } = look
+  const { ceramic, trim, metal, cloth, shell, gold, wool, silk, linen, leather, ...common } = look
+  const bones = Array.from({ length: BONES }, () => new Matrix4())
   // How the suit comes together (arrival.js)
   const build = {
     building: { value: 0 }, awake: { value: 1 }, mirrored: { value: 0 }, spin: { value: new Float32Array(PANELS) },
     shift: { value: Array.from({ length: PANELS }, () => new Vector4(0, 0, 0, 0)) }, centre: { value: Array.from({ length: PANELS }, () => new Vector3()) },
   }
   const riseTo = { value: 9 }, armsTo = { value: 0 }
+  const dressed = { value: 99 }, bulb = { value: 0.1 } // how far up the black suit has formed, and the light of the earbud
   Object.assign(common, build, {
+    dressed, bulb,
     envA: shared.envA, envB: shared.envB, envPeakA: shared.envPeakA, envPeakB: shared.envPeakB, blend: shared.blend, sh: { value: sh }, badge: { value: badge(anisotropy) },
   })
   // What the face shows. figure.js moves these numbers.
   const face = { gaze: { value: new Vector2() } }
   for (const k of ['open', 'arc', 'wide', 'smile', 'laugh', 'oh', 'curious', 'think']) face[k] = { value: k === 'open' ? 1 : 0 }
   // The arms have their own pair of materials: they grow down from the shoulders, the rest of the body grows up
-  const make = (kind, colour, { arm = false, badge = false } = {}) => new ShaderMaterial({
-    defines: { KIND: kind, GROWS: arm ? '-1.' : '1.', ...(badge && { BADGE: '' }) }, vertexShader: vertex, fragmentShader: fragment,
+  const make = (kind, colour, { arm = false, badge = false, covered = true, quiet = false } = {}) => new ShaderMaterial({
+    defines: { KIND: kind, GROWS: arm ? '-1.' : '1.', ...(badge && { BADGE: '' }), ...(covered && { COVERED: '' }), ...(quiet && { QUIET: '' }) }, vertexShader: vertex, fragmentShader: fragment,
     uniforms: { ...common, ...face, colour, grown: arm ? armsTo : riseTo }, side: kind === WEAVE ? DoubleSide : FrontSide,
   })
+  const worn = (kind, colour, { thread = 0, nap = 0, shine = 0, pin = false } = {}) => new ShaderMaterial({
+    defines: { KIND: kind, GROWS: '1.', WORN: '', QUIET: '', THREAD: thread.toFixed(2), NAP: nap.toFixed(2), SHINE: shine.toFixed(2), ...(pin && { PIN: '' }) },
+    vertexShader: vertex, fragmentShader: fragment, uniforms: { ...common, ...face, colour, grown: riseTo, bones: { value: bones } }, side: DoubleSide,
+  })
+  const open = { covered: false }
+  // What it wears, by the names in suit.glb
+  const clothes = {
+    cloth: worn(CLOTH, wool, { thread: 0.35, nap: 0.2, shine: 0.04 }), satin: worn(CLOTH, silk, { thread: 0.12, nap: 0.12, shine: 0.4 }), linen: worn(CLOTH, linen, { thread: 0.05 }),
+    leather: worn(LEATHER, leather), gold: worn(TRIM, gold), pin: worn(TRIM, gold, { pin: true }), bud: worn(CERAMIC, shell), lamp: worn(LAMP, shell),
+  }
   const materials = {
+    // The head and the hands stay in sight: white ceramic with gold, in every light
+    shell: make(CERAMIC, shell, open), gold: make(TRIM, gold, { ...open, quiet: true }), joint: make(STEEL, metal, open), neck: make(WEAVE, cloth, open), handShell: make(CERAMIC, shell, { ...open, arm: true }),
     porc: make(CERAMIC, ceramic),
     chest: make(CERAMIC, ceramic, { badge: true }),
     brass: make(TRIM, trim),
@@ -228,11 +283,13 @@ export function createSuit(shared, anisotropy) {
     core: make(WEAVE, cloth),
     armWeave: make(WEAVE, cloth, { arm: true }),
     armBrass: make(TRIM, trim, { arm: true }),
-    glass: make(FACE, { value: new Vector3(0.002, 0.0022, 0.003) }),
+    glass: make(FACE, { value: new Vector3(0.002, 0.0022, 0.003) }, open),
   }
   const lights = {}, a3 = new Vector3(), b3 = new Vector3()
+  // The platform and the rings of its entrance (arrival.js)
+  const stage = { porc: make(CERAMIC, ceramic, open), steel: make(STEEL, metal, open), brass: make(TRIM, trim, open) }
   return {
-    materials, face, build: { ...build, riseTo, armsTo },
+    materials, stage, clothes, bones, bulb, face, build: { ...build, riseTo, armsTo, dressed },
     addLight(theme, map, peak) { lights[theme] = gather(map.image, peak) },
     /** `t` of the way from light `a` to light `b`. */
     setLight(a, b, t) {
